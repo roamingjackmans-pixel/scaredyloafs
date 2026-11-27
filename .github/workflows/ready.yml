@@ -40,8 +40,7 @@ jobs:
       - run: npm run build
       - name: Point the page at the account server
         run: |
-          printf '{ "server": "%s" }
-' "$SL_SERVER" > dist/config.json
+          echo "{ \"server\": \"$SL_SERVER\" }" > dist/config.json
       - name: Commit the built site to `ready`
         run: |
           rm -rf /tmp/ready && mkdir -p /tmp/ready/site
