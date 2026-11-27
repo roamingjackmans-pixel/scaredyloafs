@@ -4,6 +4,9 @@ import { defineConfig, type Plugin } from 'vite';
 
 // Served at josephjackman.com/games/scaredyloafs/ (published by the games repo from this repo's `ready` branch).
 const BASE = '/games/scaredyloafs/';
+// Accounts, friends and cloud saves are Shoallhell's server (shared accounts, game id `sl`). In development it runs
+// on port 3031 (scripts/dev.mjs starts it when C:\dev\Shoallhell is there) and is proxied under its own base path.
+const SERVER = process.env.SHOALLHELL_SERVER || 'http://localhost:3031';
 
 /** "1.0.12 (68c4b39)": package.json major.minor, commit count, commit. GAME_VERSION overrides it. */
 function gameVersion(): string {
@@ -30,7 +33,7 @@ function serviceWorker(): Plugin {
     apply: 'build',
     generateBundle(_options, bundle) {
       const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
-      const extra = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'flash.json'];
+      const extra = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'flash.json', 'config.json'];
       const list = JSON.stringify([...new Set([...extra, ...files])]);
       const src = readFileSync(new URL('./src/sw-template.js', import.meta.url), 'utf8')
         .replace('__CACHE__', JSON.stringify(`scaredyloafs-${VERSION}`))
@@ -45,6 +48,13 @@ export default defineConfig({
   define: { __GAME_VERSION__: JSON.stringify(VERSION) },
   plugins: [serviceWorker()],
   build: { target: 'es2022', outDir: 'dist', sourcemap: true, chunkSizeWarningLimit: 4000, assetsInlineLimit: 0 },
-  server: { port: 5186, strictPort: true },
+  server: {
+    port: 5186,
+    strictPort: true,
+    proxy: {
+      '/games/shoallhell/api': { target: SERVER, changeOrigin: true },
+      '/games/shoallhell/socket.io': { target: SERVER, ws: true, changeOrigin: true },
+    },
+  },
   preview: { port: 4186 },
 });

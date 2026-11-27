@@ -3,6 +3,9 @@
 # site in `site/` on the `ready` branch. The `games` repo (roamingjackmans-pixel/games) publishes `site/` from `ready`
 # (deploy/library.json: { "folder": "scaredyloafs", "repo": "scaredyloafs", "publish": "site" }).
 # It looks for new `ready` commits every 10 minutes, or hears right away when this repo has a GAMES_DEPLOY_TOKEN secret.
+#
+# Accounts, friends and cloud saves are Shoallhell's server (shared accounts, game id `sl`). The page finds it from
+# site/config.json, written from the SL_SERVER repository variable (default https://shoallhell.fly.dev).
 name: Ready for the games site
 
 on:
@@ -22,6 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DEPLOY_TOKEN: ${{ secrets.GAMES_DEPLOY_TOKEN }}
+      SL_SERVER: ${{ vars.SL_SERVER || 'https://shoallhell.fly.dev' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -34,6 +38,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Point the page at the account server
+        run: |
+          printf '{ "server": "%s" }
+' "$SL_SERVER" > dist/config.json
       - name: Commit the built site to `ready`
         run: |
           rm -rf /tmp/ready && mkdir -p /tmp/ready/site

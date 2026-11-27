@@ -6,12 +6,18 @@ off, yelp, and bolt back the way they came, bowling over the ones behind them. S
 and it turns up at the village looking a little sheepish, and becomes a friend.
 
 Play it at **https://josephjackman.com/games/scaredyloafs/** — on a phone (portrait), tablet or desktop. It installs
-to the home screen and plays offline.
+to the home screen and plays offline. An optional Shoallhell account adds a friends list and a cloud save that
+moves between your PC and phone; the save on the device always comes first and syncs when you're back online.
 
 - **Stacks:** the top critter decides how a stack scares (Loud, Spooky, Pesky, Startle or Aww) and the shape of its
   shadow; middles change the act; the base gives a passive. Taller stacks are scarier.
 - **Shadows:** every stack casts its own silhouette away from the light, and predators walking through it lose nerve.
 - **Merging, calls and invites, treats every 5 waves, a Big Friend once per run, stampede chains.**
+- **Five playstyles:** Sticky Trap (slow them down), Flurry (super-fast acts), Bulwark (hard to get past), Long
+  Shadows and Cuddle Stampede, each built from four kinds of critter and kept within about 20% of each other.
+- **Collar charms:** random loot from every run (more for longer runs), Scrap to Starlight, up to three perks that
+  each suit a playstyle, sometimes with a downside. Keep or sell them on the run summary, hang them on your pets'
+  collars, and search a chest of up to 1000 ("defense", "quokka attacks faster").
 - **Between runs:** the Workshop, the Schoolhouse (research that keeps going while the game is closed), the Nursery
   (named critters and visitors), the Lookout Tree, the Field Journal (46 hidden combos, no hints), the garden, pantry
   sorting, brushing critters, decorating and town styles.

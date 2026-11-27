@@ -82,7 +82,7 @@ interface Bag {
   layered: Map<string, Map<string, number>>;
 }
 
-const ADDITIVE_LAYERS = new Set(['treat', 'boost']);
+const ADDITIVE_LAYERS = new Set(['treat', 'boost', 'charm']);
 
 function newBag(): Bag {
   return { mult: new Map(), add: new Map(), layered: new Map() };

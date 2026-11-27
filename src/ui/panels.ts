@@ -29,6 +29,8 @@ import { critterPic, pic, typeTag } from './common';
 import { btn, clear, h, icon, put, slider, toggle, TYPE_NAME, typeIcon } from './dom';
 import { nav } from './nav';
 import { playScene } from './story';
+import { accountTab } from './account';
+import { stylesOf } from '../data/styles';
 
 type Close = () => void;
 
@@ -350,7 +352,7 @@ export function journalPanel(app: App): Close {
     if (tab === 0) {
       if (detail) {
         const s = SPECIES_BY_ID[detail]!;
-        put(body, back(), h('div', { class: 'row' }, pic(critterPortrait(s.id, 4), 'lg'), h('div', { class: 'grow' }, h('h3', null, s.plural), typeTag(s.top.type))), h('p', null, s.journal), h('p', null, h('b', null, `Top, ${s.top.name}: `), s.top.text), h('p', null, h('b', null, `Middle, ${s.middle.name}: `), s.middle.text), h('p', null, h('b', null, `Base, ${s.base.name}: `), s.base.text), h('h3', null, 'Named critters'), ...s.leaders.map((l) => (p.critters[l.id] ? h('p', null, h('b', null, `${l.name}: `), `${l.bio} ${l.quirk.name}: ${l.quirk.text}`) : h('p', { class: 'muted' }, '??? (not met yet)'))));
+        put(body, back(), h('div', { class: 'row' }, pic(critterPortrait(s.id, 4), 'lg'), h('div', { class: 'grow' }, h('h3', null, s.plural), typeTag(s.top.type))), h('p', null, s.journal), h('p', null, h('b', null, 'Playstyles: '), stylesOf(s.id).map((x) => x.name).join(' and ') || 'none'), h('p', null, h('b', null, `Top, ${s.top.name}: `), s.top.text), h('p', null, h('b', null, `Middle, ${s.middle.name}: `), s.middle.text), h('p', null, h('b', null, `Base, ${s.base.name}: `), s.base.text), h('h3', null, 'Named critters'), ...s.leaders.map((l) => (p.critters[l.id] ? h('p', null, h('b', null, `${l.name}: `), `${l.bio} ${l.quirk.name}: ${l.quirk.text}`) : h('p', { class: 'muted' }, '??? (not met yet)'))));
       } else {
         const known = SPECIES.filter((s) => p.journal.critters.includes(s.id) || p.species[s.id]?.unlocked);
         put(body, h('p', { class: 'muted' }, `${known.length} of ${SPECIES.length} critters`), h('div', { class: 'jgrid' }, SPECIES.map((s) => {
@@ -511,8 +513,8 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
 
 // ---------------------------------------------------------------------------------------------------- settings
 
-export function settingsPanel(app: App, after?: () => void): Close {
-  let tab = 0;
+export function settingsPanel(app: App, after?: () => void, startTab = 0): Close {
+  let tab = startTab;
   return openPanel(app, (close, redraw) => {
     const p = app.profile;
     const s = p.settings;
@@ -666,7 +668,8 @@ export function settingsPanel(app: App, after?: () => void): Close {
         }, 'ghost'),
       );
     }
-    return h('div', null, head('Settings', close), tabs(['Comfort', 'Sound', 'Play', 'Saves'], tab, (i) => {
+    if (tab === 4) put(body, accountTab(app, redraw));
+    return h('div', null, head('Settings', close), tabs(['Comfort', 'Sound', 'Play', 'Saves', 'Account'], tab, (i) => {
       tab = i;
       redraw();
     }), body);
@@ -861,6 +864,8 @@ export function helpPanel(app: App): Close {
       h('p', null, 'Tap a stack to see how it works, reorder it (free), or pick someone up. Tap a critter, then tap where it goes. Stacks next to each other get a ', h('b', null, 'Together bonus'), '.'),
       h('p', null, 'Predators are never hurt. When their nerve runs out they bolt back the way they came, bumping into the ones behind: a ', h('b', null, 'stampede'), '!'),
       h('p', null, 'Every 5 waves, pick a picnic treat. Wave 100 brings the level\'s Big One; scare it off and it becomes a friend. When the pantry runs out the run ends, and you keep everything you earned.'),
+      h('p', null, h('b', null, 'Playstyles. '), 'Five ways to play, each built on four kinds of critter: Sticky Trap (slow them down: raccoons, otters, piglets, lambs), Flurry (super-fast acts: hamsters, chipmunks, ferrets, cats), Bulwark (hard to get past: hedgehogs, capybaras, baby pandas, ducklings), Long Shadows (bunnies, owlets, red pandas, fennec foxes) and Cuddle Stampede (quokkas, puppies, lambs, ducklings). The more of a style\'s critters are on the field at once, the bigger its bonus.'),
+      h('p', null, h('b', null, 'Collar charms. '), 'Runs find charms: the longer the run, the more you find, and the further you\'ve come, the better they are. Keep or sell them on the summary, then hang them on your pets\' collars (Charms, in the village). A charm works while its pet is on your team.'),
       h('p', { class: 'muted' }, 'Keys: Space pause · C call · I invite · B boosts · F Big Friend · U undo · W next wave · 1-5 speed · Tab stacks · Esc menu.'),
       h('p', { class: 'muted' }, 'Some combinations of critters are special. The Field Journal keeps a count, but you\'ll have to find them yourself.'),
     ),

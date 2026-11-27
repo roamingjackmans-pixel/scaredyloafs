@@ -24,6 +24,7 @@ export const WORKSHOP: WorkshopTrack[] = [
   // big unlocks, paid in shiny pebbles
   { id: 'w-height', name: 'Stepladder', text: 'Stacks can be one critter taller.', group: 'big', currency: 'pebbles', base: 0, r: 1, costs: [30, 90], per: { k: 'heightCap', a: 1 }, max: 2 },
   { id: 'w-team', name: 'Bigger Picnic Rug', text: 'One more species on your team.', group: 'big', currency: 'pebbles', base: 0, r: 1, costs: [25, 80], per: { k: 'teamSize', a: 1 }, max: 2 },
+  { id: 'w-collars', name: 'Double Collars', text: 'Every pet can wear a second collar charm.', group: 'big', currency: 'pebbles', base: 0, r: 1, costs: [45], per: { k: 'charmSlots', a: 1 }, max: 1, unlock: 'l2' },
   { id: 'w-choices', name: 'Big Hamper', text: 'Four treats to choose from at every picnic.', group: 'big', currency: 'pebbles', base: 0, r: 1, costs: [70], per: { k: 'treatChoices', a: 1 }, max: 1, unlock: 'l3' },
 ];
 

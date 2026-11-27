@@ -31,6 +31,9 @@ export const B = {
   fleeSpeed: 2.2, // × speed when fleeing
   bump: 0.28, // a fleeing predator takes this × its max nerve from each one it bumps
   bumpKnock: 0.5, // tiles of knockback
+  /** difficulty of the 'flat' curve (FlashGames days and the playstyle check): fixed, so recalibrating levels never changes them */
+  flatTune: 0.32,
+  knockMax: 3, // tiles of knockback a predator can take in all (hits and bumps), so a wall slows but never holds forever
   bumpRadius: 0.55, // tiles
 
   // ---- bounty (berries): bountyBase × type × bountyGrowth^(wave-1) (levels don't change it: in-run economy is local)
@@ -65,15 +68,15 @@ export const B = {
 
   // ---- scare types
   scare: {
-    loud: { every: 1.25, reach: 1.6, power: 0.6 },
-    spooky: { perSec: 0.9, shadowBonus: 1.25 },
+    loud: { every: 1.25, reach: 1.6, power: 0.75 },
+    spooky: { perSec: 1.5, shadowBonus: 1.25 },
     pesky: { every: 1.0, reach: 2.6, power: 1.25, slow: 0.25, slowDur: 1.6 },
     startle: { every: 1.6, reach: 1.8, power: 1.1, freeze: 0.55, resist: 0.35, resistFade: 3 },
-    aww: { every: 2.0, reach: 2.0, power: 2.0, coo: 0.8, dot: 3, spread: 0.4, spreadReach: 1.0 },
+    aww: { every: 2.0, reach: 2.0, power: 2.0, coo: 0.8, dot: 3, spread: 0.4, spreadReach: 1.0, resist: 0.35 }, // resist: per second of coo
   },
   loom: 0.12,
   slowFloor: 0.35,
-  shadow: { base: 0.9, perHeight: 0.55, width: 0.8 },
+  shadow: { base: 0.9, perHeight: 0.55, width: 1.0 },
   shapes: {
     long: { len: 1.35, wid: 0.75 },
     wide: { len: 0.85, wid: 1.6 },

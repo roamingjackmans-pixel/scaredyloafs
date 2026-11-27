@@ -146,6 +146,7 @@ test('the end of a run shows the summary, then the village', async ({ page }) =>
     v.canvas.dispatchEvent(new MouseEvent('click', { clientX: c.x, clientY: c.y, bubbles: true }));
   });
   await expect(page.getByRole('heading', { name: 'Workshop' })).toBeVisible();
+  await page.evaluate(() => ((window as unknown as { __sl: SL }).__sl.app.profile.acorns += 100));
   await page.getByRole('button', { name: 'Buy the cheapest, again and again' }).click();
   const ws = await page.evaluate(() => Object.values(((window as unknown as { __sl: SL }).__sl.app.profile.workshop as Record<string, number>) ?? {}).reduce((a, b) => a + b, 0));
   expect(ws).toBeGreaterThan(0);
@@ -161,4 +162,30 @@ test('settings persist and apply instantly', async ({ page }) => {
   await page.reload();
   const kept = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--text').trim());
   expect(kept).toBe('1.3');
+});
+
+test('a long run finds collar charms; keep them from the summary and they are in the chest', async ({ page }) => {
+  await startFirstRun(page);
+  await page.evaluate(() => {
+    const r = (window as unknown as { __sl: SL }).__sl.run()! as unknown as { s: { t: number; wave: number; over: boolean } };
+    r.s.t = 45 * 60;
+    r.s.wave = 40;
+    r.s.over = true;
+  });
+  await expect(page.getByText(/Collar charms found/)).toBeVisible({ timeout: 10000 });
+  await page.getByRole('button', { name: 'Keep all' }).click();
+  await page.getByRole('button', { name: 'Village', exact: true }).click();
+  const chest = await page.evaluate(() => ((window as unknown as { __sl: SL }).__sl.app.profile as unknown as { charms: { chest: unknown[] } }).charms.chest.length);
+  expect(chest).toBeGreaterThanOrEqual(2);
+  await page.getByRole('button', { name: 'Collar charms' }).click();
+  await expect(page.getByRole('heading', { name: 'Collars' })).toBeVisible();
+});
+
+test('the account is optional: Settings shows sign-in, and the game plays without it', async ({ page }) => {
+  await startFirstRun(page);
+  await page.getByRole('button', { name: /Menu/ }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('tab', { name: 'Account' }).click();
+  await expect(page.getByRole('button', { name: 'Make an account' })).toBeVisible();
+  await expect(page.getByText(/plays fully offline/)).toBeVisible();
 });

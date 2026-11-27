@@ -1,5 +1,6 @@
 // Calibrates src/data/curve.ts: for each level in order, finds the nerve factor that makes the steady bot's time on
-// that level match targetHours(), then carries the profile on to the next level. Run: npm run balance -- calibrate
+// that level match targetHours(), then carries the profile on to the next level. Run: npm run calibrate
+// KEEP=n keeps the first n levels' factors from curve.ts (played once each to carry the profile on) and tunes the rest.
 import { writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { LEVELS } from '../../src/data/levels';
@@ -15,6 +16,7 @@ it('calibrate level tune', () => {
   const tune: Record<string, number> = {};
   const lines: string[] = [];
   const upto = Number(process.env.LEVELS ?? LEVELS.length);
+  const keep = Number(process.env.KEEP ?? 0);
   for (let i = 0; i < upto; i++) {
     const id = LEVELS[i]!.id;
     const target = targetHours(i);
@@ -22,15 +24,17 @@ it('calibrate level tune', () => {
       LEVEL_TUNE[id] = t;
       const pc = JSON.parse(JSON.stringify(p)) as Profile;
       const cc = { ...clock };
-      const log = playLevel(pc, bot, cc, 90);
+      // a factor the bot can't clear in 40 runs is far too hard; cutting it off there keeps calibration quick
+      const log = playLevel(pc, bot, cc, 40);
       return { hours: log.hours, p: pc, clock: cc, runs: log.runs };
     };
     // bisection on log(tune)
-    let lo = Math.log(0.02);
-    let hi = Math.log(200);
-    let best = trial(1);
-    let bestT = 1;
-    for (let k = 0; k < 9; k++) {
+    let lo = Math.log(0.05);
+    let hi = Math.log(1e5);
+    const kept = i < keep ? LEVEL_TUNE[id] : undefined;
+    let bestT = kept ?? 1;
+    let best = trial(bestT);
+    for (let k = 0; kept === undefined && k < 11; k++) {
       const mid = (lo + hi) / 2;
       const r = trial(Math.exp(mid));
       if (Math.abs(Math.log(r.hours / target)) < Math.abs(Math.log(best.hours / target))) {

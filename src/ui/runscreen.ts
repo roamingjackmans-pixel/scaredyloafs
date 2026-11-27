@@ -23,6 +23,9 @@ import { btn, clear, h, haptic, icon, put, TYPE_NAME, typeIcon } from './dom';
 import { nav } from './nav';
 import { playScene } from './story';
 import { FLASH_NAMES } from '../flash/names';
+import { foundCharms } from './charms';
+import { STYLE_BY_ID, type StyleId } from '../data/styles';
+import { wornCharms } from '../core/meta';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 3];
 
@@ -49,6 +52,7 @@ export class RunScreen implements Screen {
   private pausedNote: HTMLElement;
   private ended = false;
   private sheetDirty = false;
+  private styleSeen = new Map<string, number>();
   private down: { x: number; y: number; spot: number | null; t: number } | null = null;
   private dragging = false;
   onFlashEnd?: (s: RunSummary | null) => void;
@@ -63,6 +67,10 @@ export class RunScreen implements Screen {
     this.r = new FieldRenderer(this.canvas);
     this.r.settings = app.profile.settings;
     this.r.setRun(run);
+    if (!this.flash) for (const c of wornCharms(app.profile, run.s.setup.team.map((m) => m.sp))) {
+      const sp = Object.entries(app.profile.charms.worn).find(([, ids]) => ids.includes(c.id))?.[0];
+      if (sp) (this.r.charmRanks[sp] ??= []).push(c.rank);
+    }
     this.goBtn = btn(h('span', null, 'Next wave'), () => this.go(), 'primary big', { style: 'position:absolute;left:50%;transform:translateX(-50%);display:none;z-index:12' });
     this.strip = h('div', { class: 'goals', style: 'position:absolute;left:12px;right:12px;z-index:9;text-align:center;pointer-events:none' });
     this.pausedNote = h('div', { class: 'chip', style: 'position:absolute;left:50%;transform:translateX(-50%);z-index:11;display:none;pointer-events:none' }, icon('pause'), 'Paused: plan away');
@@ -263,6 +271,10 @@ export class RunScreen implements Screen {
       if (fx.rally > 0) this.top.mods.appendChild(h('span', { class: 'tag' }, `Cheered on ${Math.ceil(fx.rally)}s`));
       if (fx.reveal > 0) this.top.mods.appendChild(h('span', { class: 'tag' }, `Revealed ${Math.ceil(fx.reveal)}s`));
       if (fx.aurora > 0) this.top.mods.appendChild(h('span', { class: 'tag' }, `Moonlight ${Math.ceil(fx.aurora)}s`));
+      for (const t of run.styleTiers) {
+        const st = STYLE_BY_ID[t.style as StyleId];
+        this.top.mods.appendChild(h('span', { class: 'tag', style: `border:2px solid ${st.color}` }, `${st.name} ${t.n}/4`));
+      }
       if (s.setup.flash?.length) for (const m of s.setup.flash) if (FLASH_NAMES[m]) this.top.mods.appendChild(h('span', { class: 'tag' }, FLASH_NAMES[m]!));
     }
     if (this.sheetDirty && this.selected !== null && this.closeSheet && !this.picked) {
@@ -495,10 +507,12 @@ export class RunScreen implements Screen {
           h('div', { class: 'grow' }, h('div', { class: 'role' }, role), h('div', { style: 'font-weight:800' }, `${c.wild ? 'Wildcard ' : ''}${sp.name} Lv ${c.lv}`, leader ? h('span', { class: 'muted', style: 'font-weight:600;font-size:.8rem' }, ` · ${leaderName(leader)}'s cousin`) : null), h('div', { class: 'muted', style: 'font-size:.78rem' }, roleText)),
           btn('▲', () => {
             if (run.reorder(spot, i, 1)) audio.play('bonk');
+            else this.app.layers.toast('That would make the stack too tall for this spot: the extra height comes from the critter at the bottom.');
             this.renderStackSheet();
           }, '', { 'aria-label': 'Move up', disabled: i === h0 - 1 }),
           btn('▼', () => {
             if (run.reorder(spot, i, -1)) audio.play('bonk');
+            else this.app.layers.toast('That would make the stack too tall for this spot: the extra height comes from the critter at the bottom.');
             this.renderStackSheet();
           }, '', { 'aria-label': 'Move down', disabled: i === 0 }),
           btn('Move', () => this.pick(spot, i), 'mint'),
@@ -820,6 +834,23 @@ export class RunScreen implements Screen {
         case 'bamboo':
           this.app.layers.toast('The bamboo grew: the path has changed.');
           break;
+        case 'style': {
+          const tiers = e.tiers as { style: StyleId; n: number; tier: number }[];
+          for (const t of tiers) {
+            const prev = this.styleSeen.get(t.style) ?? 0;
+            if (t.tier > prev) {
+              const def = STYLE_BY_ID[t.style].tiers[t.tier - 1]!;
+              this.app.layers.toast(`${STYLE_BY_ID[t.style].name} ${t.n}/4: ${def.name}!`, 'combo', 2.6);
+              audio.play('levelup');
+            }
+            this.styleSeen.set(t.style, t.tier);
+          }
+          this.refreshHud(true);
+          break;
+        }
+        case 'guard':
+          this.app.layers.toast('Stone Wall! Sent back to the forest.', '', 1.4);
+          break;
       }
     }
   }
@@ -856,6 +887,7 @@ export class RunScreen implements Screen {
     p.run = null;
     const sum = finishRun(p, this.run.s);
     this.app.saveNow();
+    void this.app.sync?.syncNow();
     const level = LEVEL_BY_ID[sum.level]!;
     const after = (): void => this.showSummary(sum);
     if (sum.firstClear && sum.star === 0 && level.sceneAfter) {
@@ -888,6 +920,11 @@ export class RunScreen implements Screen {
       if (u.kind === 'treats') lines.push(h('li', null, 'New picnic treats join the basket.'));
     }
     const top = sum.topType as ScareType | undefined;
+    const found = sum.charms.length ? foundCharms(this.app, sum.charms) : null;
+    const settle = (): void => {
+      found?.settle();
+      this.app.saveNow();
+    };
     const content = h(
       'div',
       { class: 'summary' },
@@ -904,10 +941,13 @@ export class RunScreen implements Screen {
         sum.lever ? h('p', { class: 'muted' }, sum.lever) : null,
         sum.next ? h('p', { class: 'muted' }, `Next upgrade: ${sum.next}.`) : null,
       ),
-      h('div', { class: 'row', style: 'margin-top:10px' }, btn('Village', () => {
+      found?.el ?? null,
+      h('div', { class: 'row', style: 'margin-top:10px;position:sticky;bottom:-16px;background:var(--panel2);padding:8px 0' }, btn('Village', () => {
+        settle();
         close();
         nav.village();
       }, 'primary big grow'), btn('Again', () => {
+        settle();
         close();
         nav.startRun(sum.level, sum.star);
       }, 'big grow')),

@@ -1,5 +1,6 @@
 // The run's rules: merging, moving, undo, waves, stampedes, determinism, saving mid-run, rewards, research offline.
 import { describe, expect, it } from 'vitest';
+import { B } from '../../src/data/balance';
 import { buildSetup, finishRun, startResearch, tickResearch } from '../../src/core/meta';
 import { fmt } from '../../src/core/num';
 import { defaultProfile } from '../../src/core/profile';
@@ -172,5 +173,35 @@ describe('research', () => {
     expect(tickResearch(p, 60_000)).toEqual([]);
     expect(tickResearch(p, 24 * 3600_000)).toEqual(['r-pesky']);
     expect(p.research.done['r-pesky']).toBe(1);
+  });
+});
+
+describe('holds wear off', () => {
+  // a wall of knockback or a stream of coos slows predators a lot, but never holds them forever
+  const setupRun = (): { run: Run; p: Record<string, any>; any: any } => {
+    const run = Run.create(buildSetup(defaultProfile(0), { levelId: 'l1', star: 0, seed: 3 }));
+    const any = run as any;
+    any.spawn({ at: 0, kind: 'badger', boss: 0, wave: 1 });
+    const p = run.s.preds[run.s.preds.length - 1] as unknown as Record<string, any>;
+    p.d = 20;
+    return { run, p, any };
+  };
+  it('knockback stops after a few tiles in all', () => {
+    const { p, any } = setupRun();
+    for (let i = 0; i < 50; i++) any.knockBack(p, 0.4);
+    expect(p.d).toBeCloseTo(20 - B.knockMax, 5);
+  });
+  it('each coo in a row holds for less', () => {
+    const { run, p, any } = setupRun();
+    run.ensureStats();
+    const stat = [...run.stats.values()][0] ?? { coo: 0.8, vs: {} };
+    const holds: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      p.coo = 0;
+      any.coo(p, 0, 1, { ...stat, coo: 0.8, vs: {} }, 1);
+      holds.push(p.coo);
+    }
+    expect(holds[1]).toBeLessThan(holds[0]!);
+    expect(holds[3]).toBeLessThan(holds[1]!);
   });
 });

@@ -50,3 +50,22 @@ Choices the build prompt left open, in order, with the reason. Newest last.
   fountain, lamps, bunting), and a Town Style shop sells ground, path, roof, wall, time-of-day and "in the air" looks
   for pebbles, switchable any time. The pantry (village and field) is dark planks on stone with a striped awning so
   it never blends into a path.
+- **D21 Playstyles** (owner's request, 2026-11-27): five styles, four species each, style bonuses at 2/3/4 species on
+  the board. A style bot that plays each style (including placing Spooky stacks where their shadows cross the path)
+  checks that the best style reaches at most ~20% further than the third best. Spooky per-second rose (0.9 → 1.5),
+  shadows widened, Loud rose (0.6 → 0.75) so all five are viable.
+- **D22 Collar charms** (owner's request, 2026-11-27): Nightreign-style relics as collar charms. One per pet to start
+  (two with a pebble unlock) and an additive charm layer: per-pet "a couple" with multiplicative stacking would have
+  run away. Drops scale with game time so speed settings neither reward nor punish. Calibrated with charm-wearing
+  bots.
+- **D23 Accounts and cloud saves** (owner's request, 2026-11-27, replacing D2): optional Shoallhell sign-in, friends
+  list, and a gzipped cloud save on the Shoallhell server (game id `sl`, routes `/sl/me` and `/sl/profile` with
+  `savedAt`). The device save always comes first; newest-wins with backups; fresh devices never overwrite progress.
+- **D24 Holds wear off** (found while calibrating, 2026-11-27): on Moonlit Pines a Flurry/Bulwark/Cuddle mix knocked
+  and cooed predators back faster than they walked, piled up a thousand of them and cleared with one stampede at any
+  difficulty. Coos now share the freeze resistance, which builds with every second of cooing (so a predator is held
+  at most about a third of the time), and knockback is capped at 3 tiles per predator. Bulwark, Cuddle and Sticky
+  Trap got stronger stack bonuses and charm perks to make up for it.
+- **D25 Parallel calibration.** `npm run calibrate` (scripts/calibrate-par.mjs) tries 20 difficulty factors per level
+  at once, each in its own process, and keeps the closest to the time target: about 10 minutes for 18 levels instead
+  of an hour or more. The one-at-a-time bisection stays as `npm run calibrate:slow`.

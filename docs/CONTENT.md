@@ -700,7 +700,7 @@ HHHHPHHHVHHH
 | Zoo Day | Seven different species on top of stacks at once. Every stack ×1.3. |
 | Village Fair | Twelve stacks on the board. Together bonus ×1.5 everywhere. |
 
-## Workshop (20 tracks)
+## Workshop (21 tracks)
 
 | track | effect | cost |
 | --- | --- | --- |
@@ -723,7 +723,74 @@ HHHHPHHHVHHH
 | Picnic Table | +1 treat reroll per level. | 120 × 2.2^level acorns, max 3 |
 | Stepladder | Stacks can be one critter taller. | 30, 90 pebbles |
 | Bigger Picnic Rug | One more species on your team. | 25, 80 pebbles |
+| Double Collars | Every pet can wear a second collar charm. | 45 pebbles |
 | Big Hamper | Four treats to choose from at every picnic. | 70 pebbles |
+
+## Playstyles (5)
+
+| style | species | 2 on the board | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| Sticky Trap | Raccoon, Sea Otter, Piglet, Lamb | Sticky Paws: Slows 30% stronger, and Pesky stacks 10% scarier. | Mud Season: Slows last 40% longer; predators near every stack walk 8% slower. | Tar Pit: Every hit marks the predator: it is 20% easier to scare for a moment; Pesky stacks 25% scarier. |
+| Flurry | Hamster, Chipmunk, Ferret, Cat | Quick Paws: Every stack acts 10% faster. | Zoomies: Every stack acts another 12% faster. | Whirlwind: Throws and startles hit one more predator, and acts are 10% faster still. |
+| Bulwark | Hedgehog, Capybara, Baby Panda, Duckling | Steady Feet: +1 courage on every stack, +1 snack restocked each wave, and every stack 30% scarier. | Shove: Every hit knocks predators back 0.35 tiles; freezes last 30% longer; +1 snack restocked each wave; every stack 20% scarier. | Stone Wall: The first 6 predators to reach the village each wave are sent back to the forest instead of eating, and every stack is 40% scarier. |
+| Long Shadows | Bunny, Owlet, Red Panda, Fennec Fox | Tall Tales: Shadows 20% longer. | Gloaming: Every shadow looms twice as hard; Spooky 20% scarier. | Eclipse: Shadows 30% longer and 30% wider, and hidden predators can't hide in them. |
+| Cuddle Stampede | Quokka, Puppy, Lamb, Duckling | Group Hug: Aww spreads 30% more; Aww and Loud stacks 30% scarier. | Bowling Pins: Stampede bumps 60% harder, and every stack 20% scarier. | Pile-Up: Every predator you scare off starts its stampede two links long, coos spread a tile further, and every stack is 40% scarier. |
+
+## Collar charm perks (36 good, 13 downsides)
+
+Ranks: Scrap (30%), Tin (42%), Copper (55%), Silver (70%), Gold (85%), Starlight (100%) of the Starlight values below. {sp} is a critter.
+
+| perk | style | at Starlight |
+| --- | --- | --- |
+| Slows are X stronger | Sticky Trap | 45–75% |
+| Slows last X longer | Sticky Trap | 40–80% |
+| Predators near every stack walk X slower | Sticky Trap | 8–15% |
+| Pesky stacks are X scarier | Sticky Trap | 45–70% |
+| {sp} stacks are X scarier | Sticky Trap | 50–80% |
+| Hits mark predators: X easier to scare for a moment | Sticky Trap | 10–20% (from Copper) |
+| Every stack acts X faster | Flurry | 20–32% |
+| {sp} stacks act X faster | Flurry | 45–70% |
+| Pesky stacks act X faster | Flurry | 30–50% |
+| Startle stacks act X faster | Flurry | 30–50% |
+| Throws and startles pierce one more predator | Flurry | 1 (from Silver) |
+| Startle stacks are X scarier | Flurry | 30–50% |
+| +X pantry snacks | Bulwark | 12–22 |
+| +X snacks restocked each wave | Bulwark | 1.2–2.2 |
+| +X courage on every stack | Bulwark | 2–3.5 |
+| Hits knock predators back X tiles | Bulwark | 0.2–0.4 |
+| Pack leaders and Big Ones have X less nerve | Bulwark | 35–50% |
+| {sp} stacks are X scarier | Bulwark | 60–95% |
+| Freezes last X longer | Bulwark | 35–60% |
+| Shadows are X longer | Long Shadows | 30–50% |
+| Spooky stacks are X scarier | Long Shadows | 35–55% |
+| Every shadow looms X harder | Long Shadows | 60–120% |
+| At night every stack is X scarier | Long Shadows | 40–70% |
+| {sp} stacks are X scarier | Long Shadows | 40–65% |
+| Shadows are X wider | Long Shadows | 30–50% |
+| Aww stacks are X scarier | Cuddle Stampede | 45–70% |
+| Aww spreads X more | Cuddle Stampede | 40–65% |
+| Stampede bumps hit X harder | Cuddle Stampede | 60–100% |
+| Loud stacks are X scarier | Cuddle Stampede | 35–55% |
+| Predators coo X longer | Cuddle Stampede | 40–70% |
+| {sp} stacks are X scarier | Cuddle Stampede | 40–65% |
+| Predators drop X more berries | Thrift | 15–30% |
+| Calls cost X less | Thrift | 8–15% |
+| +X starting berries | Thrift | 60–150 |
+| X more acorns from runs | Thrift | 6–12% |
+| Wave bonuses are X bigger | Thrift | 30–60% |
+| *but* slows are X weaker | Sticky Trap | 10–20% |
+| *but* pesky stacks are X less scary | Sticky Trap | 8–15% |
+| *but* startle stacks act X slower | Flurry | 8–15% |
+| *but* pesky stacks act X slower | Flurry | 8–15% |
+| *but* x pantry snacks | Bulwark | 2–4 |
+| *but* x courage on every stack | Bulwark | 0.2–0.4 |
+| *but* shadows are X shorter | Long Shadows | 8–15% |
+| *but* spooky stacks are X less scary | Long Shadows | 8–15% |
+| *but* aww stacks are X less scary | Cuddle Stampede | 8–15% |
+| *but* stampede bumps are X softer | Cuddle Stampede | 10–20% |
+| *but* loud stacks are X less scary | Cuddle Stampede | 8–15% |
+| *but* calls cost X more | Thrift | 5–10% |
+| *but* predators drop X fewer berries | Thrift | 5–10% |
 
 ## Research (26)
 

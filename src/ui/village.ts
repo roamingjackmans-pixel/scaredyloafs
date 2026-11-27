@@ -8,11 +8,12 @@ import { DECOR_BY_ID } from '../data/decor';
 import { LEVEL_BY_ID } from '../data/levels';
 import { RESEARCH } from '../data/research';
 import { WORKSHOP } from '../data/workshop';
-import { canBuy, frontier, isCleared, leaderName, levelRec, nearGoals, researchAvailable, researchCost, researchSlots } from '../core/meta';
+import { settlePending, canBuy, frontier, isCleared, leaderName, levelRec, nearGoals, researchAvailable, researchCost, researchSlots } from '../core/meta';
 import { fmt } from '../core/num';
 import { canPlace, freeLot, isFountain, lotAt, LOTS, VillageRenderer } from '../render/village';
 import { btn, h, icon } from './dom';
 import { nav } from './nav';
+import { collarsPanel } from './charms';
 import { brushCritter, decorPanel, gardenPanel, journalPanel, levelsPanel, lookoutPanel, nurseryPanel, pantryPanel, schoolPanel, settingsPanel, workshopPanel } from './panels';
 
 export class VillageScreen implements Screen {
@@ -28,13 +29,29 @@ export class VillageScreen implements Screen {
   private placeBar: HTMLElement;
   private chatterEl: HTMLElement;
   private refreshT = 0;
+  private cloudBtn: HTMLButtonElement;
+  private offSync: () => void = () => {};
   fps = 30;
 
   constructor(app: App) {
     this.app = app;
     this.canvas = h('canvas', { 'aria-label': 'The village' });
+    this.cloudBtn = btn('', () => settingsPanel(app, () => this.refresh(), 4), '', { 'aria-label': 'Account and cloud save', title: 'Account and cloud save' });
+    const showSync = (s: string): void => {
+      const label = { 'signed-out': 'Sign in', syncing: 'Syncing', synced: 'Synced', waiting: 'Saved', offline: 'Offline', unavailable: 'Saved here', error: 'Saved here' }[s] ?? 'Account';
+      this.cloudBtn.replaceChildren(h('span', { style: 'font-size:.8rem;font-weight:800' }, `☁ ${label}`));
+    };
+    showSync(app.sync?.status ?? 'signed-out');
+    this.offSync = app.onSync(showSync);
     this.r = new VillageRenderer(this.canvas);
     this.placeHomes();
+    // charms from a run whose summary was closed without choosing are kept (or sold if the chest is full)
+    const waiting = app.profile.charms.pending.length;
+    if (waiting) {
+      settlePending(app.profile);
+      app.saveNow();
+      setTimeout(() => app.layers.toast(`${waiting} collar charm${waiting > 1 ? 's' : ''} from your last run went into your Charm Chest.`, 'combo', 3.5), 600);
+    }
     this.r.syncWalkers(app.profile);
     this.labels = h('div', { style: 'position:absolute;inset:0;pointer-events:none' });
     this.chips = h('div', { class: 'row', style: 'gap:6px' });
@@ -46,7 +63,7 @@ export class VillageScreen implements Screen {
       'div',
       { class: 'village-ui' },
       this.labels,
-      h('div', { class: 'village-top' }, this.chips, h('div', { class: 'grow' }), btn(icon('book'), () => journalPanel(app), '', { 'aria-label': 'Field Journal', title: 'Field Journal' }), btn(icon('home'), () => this.openDecor(), '', { 'aria-label': 'Decorate', title: 'Decorate' }), btn('Style', () => decorPanel(app, (id) => this.startPlacing(id), () => this.refresh(), 2), '', { 'aria-label': 'Town style', title: 'Town style' }), btn(icon('gear'), () => settingsPanel(app, () => this.refresh()), '', { 'aria-label': 'Settings', title: 'Settings' })),
+      h('div', { class: 'village-top' }, this.chips, h('div', { class: 'grow' }), btn(icon('book'), () => journalPanel(app), '', { 'aria-label': 'Field Journal', title: 'Field Journal' }), btn(icon('home'), () => this.openDecor(), '', { 'aria-label': 'Decorate', title: 'Decorate' }), btn('Charms', () => collarsPanel(app, () => this.refresh()), '', { 'aria-label': 'Collar charms', title: 'Collar charms' }), btn('Style', () => decorPanel(app, (id) => this.startPlacing(id), () => this.refresh(), 2), '', { 'aria-label': 'Town style', title: 'Town style' }), this.cloudBtn, btn(icon('gear'), () => settingsPanel(app, () => this.refresh()), '', { 'aria-label': 'Settings', title: 'Settings' })),
       h('div', { class: 'village-bottom' }, this.placeBar, this.chatterEl, this.goalsEl, h('div', { class: 'row' }, this.playBtn, btn('Places & team', () => this.choose(), 'big'))),
     );
     this.canvas.addEventListener('click', (e) => this.tap(e.clientX, e.clientY));
@@ -286,6 +303,7 @@ export class VillageScreen implements Screen {
   }
 
   leave(): void {
+    this.offSync();
     this.canvas.remove();
     this.app.onResearchDone = undefined;
   }

@@ -6,7 +6,9 @@ import { RESEARCH_BY_ID } from './data/research';
 import { tickResearch } from './core/meta';
 import { defaultProfile, type Profile } from './core/profile';
 import { requestPersist, SaveSystem } from './core/save';
-import { h, Layers } from './ui/dom';
+import { btn, h, Layers } from './ui/dom';
+import { CloudSync, type SyncStatus } from './net/sync';
+import { fmt } from './core/num';
 
 export interface Screen {
   el: HTMLElement;
@@ -55,6 +57,68 @@ export class App {
 
   /** FlashGames runs never read or write the player's saves */
   noSave = false;
+  /** the optional account sync (null in FlashGames mode) */
+  sync: CloudSync | null = null;
+  private syncListeners = new Set<(s: SyncStatus) => void>();
+  private pendingAdopt: { p: Profile; why: string } | null = null;
+
+  onSync(fn: (s: SyncStatus) => void): () => void {
+    this.syncListeners.add(fn);
+    return () => this.syncListeners.delete(fn);
+  }
+
+  private startSync(): void {
+    this.sync = new CloudSync({
+      getProfile: () => this.profile,
+      adopt: (p, why) => this.adopt(p, why),
+      notify: (s) => {
+        for (const fn of this.syncListeners) fn(s);
+      },
+      choose: (local, cloud) =>
+        new Promise((resolve) => {
+          let close: () => void = () => {};
+          const pick = (v: 'local' | 'cloud'): void => {
+            close();
+            resolve(v);
+          };
+          close = this.layers.modal(
+            h(
+              'div',
+              null,
+              h('h2', { style: 'margin-top:0' }, 'Which save?'),
+              h('p', null, `Your account has a save with ${fmt(cloud.runs)} runs (${new Date(cloud.updated).toLocaleString()}). This device has one with ${fmt(local.runs)} runs (${new Date(local.updated).toLocaleString()}).`),
+              h('p', { class: 'muted' }, 'The one you don\'t pick is kept on this device as a backup.'),
+              h('div', { class: 'list' }, btn(`Use my account's save (${fmt(cloud.runs)} runs)`, () => pick('cloud'), 'primary big wide'), btn(`Keep this device's save (${fmt(local.runs)} runs)`, () => pick('local'), 'big wide')),
+            ),
+            { dismiss: false },
+          );
+        }),
+    });
+    setTimeout(() => void this.sync?.start(), 800);
+  }
+
+  /** a newer save arrived from the account: keep the current one as a backup and switch (never mid-run) */
+  adopt(p: Profile, why: string): void {
+    const inRun = this.screen && 'run' in this.screen && !(this.screen as { flash?: boolean }).flash;
+    if (inRun) {
+      this.pendingAdopt = { p, why };
+      return;
+    }
+    this.saves.backupNow(this.profile);
+    this.profile = p;
+    this.applySettings();
+    this.saves.save(p, Date.now(), 0);
+    this.layers.toast(`Loaded ${why}.`, 'combo', 3.5);
+    this.onProfileReplaced?.();
+  }
+
+  /** apply a newer save that arrived during a run, once the run is left */
+  applyPendingAdopt(): void {
+    const pa = this.pendingAdopt;
+    if (!pa) return;
+    this.pendingAdopt = null;
+    this.adopt(pa.p, pa.why);
+  }
 
   boot(opts: { flash?: boolean } = {}): void {
     document.getElementById('boot')?.remove();
@@ -74,6 +138,7 @@ export class App {
           this.onProfileReplaced?.();
         }
       });
+    if (!this.noSave) this.startSync();
     window.addEventListener('resize', () => this.screen?.resize?.());
     window.visualViewport?.addEventListener('resize', () => this.screen?.resize?.());
     document.addEventListener('visibilitychange', () => {
@@ -95,6 +160,7 @@ export class App {
 
   show(s: Screen): void {
     this.screen?.leave?.();
+    if (!('run' in s)) setTimeout(() => this.applyPendingAdopt(), 0);
     this.layers.closeAll();
     while (this.sceneEl.firstChild) this.sceneEl.removeChild(this.sceneEl.firstChild);
     this.uiEl.innerHTML = '';
@@ -142,6 +208,7 @@ export class App {
     this.screen?.persist?.();
     this.saves.save(this.profile, Date.now(), this.playMs);
     this.playMs = 0;
+    this.sync?.markDirty();
     if (!this.profile.seen.persistAsked) {
       this.profile.seen.persistAsked = true;
       void requestPersist();
@@ -151,6 +218,7 @@ export class App {
   private hidden(): void {
     this.screen?.blur?.();
     this.saveNow();
+    void this.sync?.syncNow();
     audio.suspend();
   }
 

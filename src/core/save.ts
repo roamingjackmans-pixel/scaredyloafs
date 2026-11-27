@@ -86,7 +86,13 @@ export function unwrap(raw: string | null): { profile: Profile; saved: number } 
 export function migrate(data: Partial<Profile>): Profile {
   const base = defaultProfile(data.created ?? Date.now());
   const merged = deepFill(data as Record<string, unknown>, base as unknown as Record<string, unknown>) as unknown as Profile;
-  // version steps go here: if (merged.v < 2) { ... merged.v = 2 }
+  // version steps (missing fields were filled from the defaults above)
+  // v2: collar charms (an empty chest; nothing worn, nothing waiting)
+  if ((merged.v ?? 1) < 2) {
+    // never throw away charms a save already has (a development build could have written them under v1)
+    if (!data.charms) merged.charms = { chest: [], worn: {}, next: 1, pending: [], sold: 0 };
+    merged.v = 2;
+  }
   merged.v = PROFILE_VERSION;
   return merged;
 }

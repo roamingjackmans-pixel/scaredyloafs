@@ -2,7 +2,7 @@
 
 A cozy, deep, endless critter tower defense (README.md). Tiny critters climb onto each other's shoulders to look big
 and scare hungry predators off; predators are never hurt. Phone-first portrait, installable PWA, plays offline,
-saves on the device. Browser game: Vite + TypeScript, canvas 2D for the field and village, DOM for menus. Hosted at
+saves on the device first, with optional cloud sync through a Shoallhell account (game id `sl`). Browser game: Vite + TypeScript, canvas 2D for the field and village, DOM for menus. Hosted at
 `https://josephjackman.com/games/scaredyloafs/` (the games repo publishes this repo's `ready` branch).
 
 The game is built to be restful: comfort rules (docs/DESIGN.md §8) are requirements, not polish. Never add health or
@@ -27,17 +27,22 @@ medical claims, guilt wording, timers that punish, streaks, dailies, ads or purc
   `src/data/curve.ts`, ~10 min), then `npm run balance` (rewrites `docs/balance/report.md`).
 - No flashes faster than 3 a second, no big bright or red full-screen effects, no screen shake by default. Every
   setting applies instantly and persists. Touch targets ≥ 44 px; nothing needs a long press or a precise drag.
-- FlashGames (`?flash=`, `src/flash/`) must never read or write the save; keep `tests/e2e/flash.spec.ts` green and
+- Playstyles (`src/data/styles.ts`) stay balanced: `npm run balance` reports best/third-best (keep ≤ ~1.2). Charm
+  perks (`src/data/charms.ts`) only ever change stats through mods, in the additive `charm` layer.
+- Cloud sync (`src/net/`) never blocks play and never overwrites progress from a fresh device; the server routes
+  live in `C:\dev\Shoallhell\server\index.js` (`/sl/me`, `/sl/profile`).
+- FlashGames (`?flash=`, `src/flash/`) must never read or write the save or touch the account; keep `tests/e2e/flash.spec.ts` green and
   `public/flash.json` ids stable.
 
 ## Commands
 ```powershell
-npm run dev                 # Vite on :5186 (launch config "scaredyloafs-dev"); open /games/scaredyloafs/
+npm run dev                 # Shoallhell server :3031 (from ..\Shoallhell, if present) + Vite :5186; open /games/scaredyloafs/
+npm run dev:client          # Vite only (launch config "scaredyloafs-dev"): plays offline, accounts unavailable
 npm run typecheck; npm test # unit and content tests
 npm run test:e2e            # Playwright at phone and desktop sizes (npx playwright install chromium once)
 npm run build               # dist/ with the service worker
 npm run balance             # bot campaigns -> docs/balance/report.md (~3 min)
-npm run calibrate           # retune per-level difficulty -> src/data/curve.ts (~10 min)
+npm run calibrate           # retune per-level difficulty -> src/data/curve.ts (~10 min, parallel trials)
 npm run content             # docs/CONTENT.md from the data
 node scripts/make-icons.mjs # app icons
 ```

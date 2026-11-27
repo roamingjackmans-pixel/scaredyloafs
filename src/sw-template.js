@@ -27,6 +27,12 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  // the account API is never cached, and config.json comes from the network when it can
+  if (url.pathname.includes('/games/shoallhell/')) return;
+  if (url.pathname.endsWith('/config.json')) {
+    event.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true })));
+    return;
+  }
   // ?flash= runs and other query strings share the cached page
   const key = req.mode === 'navigate' ? new Request(new URL('./', self.registration.scope).href) : req;
   event.respondWith(

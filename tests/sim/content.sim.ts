@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { BIG_ONES } from '../../src/data/bigones';
+import { BAD_PERKS, PERKS, PERK_STYLE_NAMES, RANKS } from '../../src/data/charms';
 import { COMBOS } from '../../src/data/combos';
 import { DECOR } from '../../src/data/decor';
 import { LEVELS, REGIONS } from '../../src/data/levels';
@@ -9,6 +10,7 @@ import { PREDATORS } from '../../src/data/predators';
 import { RESEARCH } from '../../src/data/research';
 import { SPECIES } from '../../src/data/species';
 import { SCENES } from '../../src/data/story';
+import { STYLES } from '../../src/data/styles';
 import { TOWN_STYLES } from '../../src/data/town';
 import { TREATS } from '../../src/data/treats';
 import { WORKSHOP } from '../../src/data/workshop';
@@ -42,6 +44,12 @@ it('content lists', () => {
   for (const c of COMBOS) L.push(`| ${c.name} | ${esc(c.text)} |`);
   L.push('', `## Workshop (${WORKSHOP.length} tracks)`, '', '| track | effect | cost |', '| --- | --- | --- |');
   for (const w of WORKSHOP) L.push(`| ${w.name} | ${esc(w.text)} | ${w.costs ? `${w.costs.join(', ')} pebbles` : `${w.base} × ${w.r}^level acorns${w.max ? `, max ${w.max}` : ''}`} |`);
+  L.push('', `## Playstyles (${STYLES.length})`, '', '| style | species | 2 on the board | 3 | 4 |', '| --- | --- | --- | --- | --- |');
+  for (const st of STYLES) L.push(`| ${st.name} | ${st.species.map((sp) => SPECIES.find((x) => x.id === sp)?.name ?? sp).join(', ')} | ${st.tiers.map((t) => `${t.name}: ${esc(t.text)}`).join(' | ')} |`);
+  L.push('', `## Collar charm perks (${PERKS.length} good, ${BAD_PERKS.length} downsides)`, '', `Ranks: ${RANKS.map((r) => `${r.name} (${Math.round(r.share * 100)}%)`).join(', ')} of the Starlight values below. {sp} is a critter.`, '', '| perk | style | at Starlight |', '| --- | --- | --- |');
+  const range = (d: { max: [number, number]; pct?: boolean }): string => (d.pct ? `${Math.round(d.max[0] * 100)}–${Math.round(d.max[1] * 100)}%` : d.max[0] === d.max[1] ? String(d.max[0]) : `${d.max[0]}–${d.max[1]}`);
+  for (const d of PERKS) L.push(`| ${esc(d.text.replace('{v}', 'X'))} | ${PERK_STYLE_NAMES[d.style]} | ${range(d)}${d.minRank ? ` (from ${RANKS[d.minRank - 1]!.name})` : ''} |`);
+  for (const d of BAD_PERKS) L.push(`| *but* ${esc(d.text.replace('{v}', 'X').replace(/^./, (c) => c.toLowerCase()))} | ${PERK_STYLE_NAMES[d.style]} | ${range(d)} |`);
   L.push('', `## Research (${RESEARCH.length})`, '', '| research | tier | time | effect |', '| --- | --- | --- | --- |');
   for (const r of RESEARCH) L.push(`| ${r.name} | ${r.tier} | ${r.minutes} min${(r.levels ?? 1) > 1 ? ` (×${r.levels} levels)` : ''} | ${esc(r.text)} |`);
   L.push('', `## Decorations (${DECOR.length})`, '', DECOR.map((d) => `${d.name} (${d.from}${d.price ? `, ${d.price} pebbles` : ''})`).join(' · '));

@@ -66,7 +66,8 @@ export type RunStat =
   | 'researchSpeed' // × research speed
   | 'workshopCost' // × workshop costs
   | 'might' // × every critter's might (critter care)
-  | 'teamSize'; // add species slots on the team
+  | 'teamSize' // add species slots on the team
+  | 'charmSlots'; // add collar hooks on every pet
 
 export type StatKey = StackStat | RunStat | `${StackStat}.${ScareType}`;
 
@@ -121,7 +122,8 @@ export type Rule =
   | { kind: 'bigFriendRecharge' } // Big Friend can be used once more
   | { kind: 'grumbleImmune' } // stacks never gulp
   | { kind: 'revealAll' } // hidden predators are always seen
-  | { kind: 'copycat'; n: number }; // the next n calls bring your most common species
+  | { kind: 'copycat'; n: number } // the next n calls bring your most common species
+  | { kind: 'guardPerWave'; n: number }; // each wave, the first n predators to reach the village go home without eating
 
 export type Terrain = 'grass' | 'water' | 'hive' | 'lantern' | 'ice' | 'snow' | 'tallgrass' | 'hill' | 'bamboo' | 'puddle';
 

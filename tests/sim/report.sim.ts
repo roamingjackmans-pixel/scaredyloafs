@@ -7,6 +7,7 @@ import { buildSetup } from '../../src/core/meta';
 import { defaultProfile } from '../../src/core/profile';
 import { Run } from '../../src/core/run';
 import { BOTS, campaign, targetHours, type CampaignResult } from '../../src/sim/campaign';
+import { styleBalance, STYLE_LEVELS } from '../../src/sim/styles';
 
 function wavesPerPower(): string {
   // how many waves a ×2 power gain buys, measured on level 1 with a fresh team
@@ -72,6 +73,17 @@ it('balance report', () => {
   lines.push('A permanent power multiplier on a level-1 run with a fresh team. Target: each ×2 ≈ +14 waves (until wave 100 caps it).');
   lines.push('');
   lines.push(wavesPerPower());
+  lines.push('');
+  lines.push('## Playstyles');
+  lines.push('');
+  lines.push(`Each style's four species, played by a bot that builds that style (Spooky stacks moved to where their shadows cross the path), on ${STYLE_LEVELS.join(', ')} with the first level's difficulty at the same power. Target: the best reaches at most ~20% further than the third best. "With a charm" adds one Starlight charm whose three perks suit the style (target +15-50%).`);
+  lines.push('');
+  const styles = styleBalance(0.5, 6).sort((a, b) => b.avg - a.avg);
+  lines.push(`| style | average wave | ${STYLE_LEVELS.join(' | ')} | with a charm | gain |`);
+  lines.push(`| --- | --- | ${STYLE_LEVELS.map(() => '---').join(' | ')} | --- | --- |`);
+  for (const r of styles) lines.push(`| ${r.name} | ${r.avg.toFixed(1)} | ${STYLE_LEVELS.map((l) => r.byLevel[l]!.toFixed(1)).join(' | ')} | ${r.withCharm.toFixed(1)} | +${(r.charmGain * 100).toFixed(0)}% |`);
+  lines.push('');
+  lines.push(`Best / third best: ${(styles[0]!.avg / styles[2]!.avg).toFixed(2)}.`);
   for (const r of results) {
     lines.push('');
     lines.push(`## ${r.skill}`);

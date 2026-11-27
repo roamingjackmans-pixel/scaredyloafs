@@ -12,6 +12,8 @@ import { RunScreen } from './ui/runscreen';
 import { playScene } from './ui/story';
 import { TitleScreen } from './ui/title';
 import { VillageScreen } from './ui/village';
+import { listenForInstall } from './ui/install';
+listenForInstall();
 
 const root = document.getElementById('app')!;
 const app = new App(root);
@@ -26,6 +28,10 @@ document.addEventListener('contextmenu', (e) => {
 });
 
 nav.title = () => app.show(new TitleScreen(app));
+app.onProfileReplaced = () => {
+  if (app.screen instanceof VillageScreen) nav.village();
+  else if (app.screen instanceof TitleScreen) nav.title();
+};
 nav.village = () => app.show(new VillageScreen(app));
 nav.levels = () => levelsPanel(app, (l, s) => nav.startRun(l, s));
 nav.settings = (after) => settingsPanel(app, after);

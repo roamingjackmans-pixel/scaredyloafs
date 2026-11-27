@@ -11,6 +11,7 @@ import { SPECIES_BY_ID } from '../data/species';
 import { TREATS, TREAT_BY_ID } from '../data/treats';
 import type { LevelDef, Mod, Rule, RunStat, ScareType, TwistKind } from '../data/types';
 import { SCARE_TYPES } from '../data/types';
+import { STYLES } from '../data/styles';
 import { parseMap, routePos, type MapInfo } from './map';
 import { Streams } from './rng';
 import { computeBoard, stackType, topOf, type BoardStack, type Critter, type StackStats, type StatEnv, type Tagged } from './stats';
@@ -44,7 +45,10 @@ export interface Pred {
   state: 0 | 1 | 2;
   wave: number;
   freeze: number;
+  /** freezes and coos wear off with use: each one adds to this, and it fades over a few seconds */
   resist: number;
+  /** tiles of knockback taken so far (each predator can only be pushed back so far: no endless holds) */
+  knocked?: number;
   coo: number;
   slows: [number, number, number][]; // [source, amount, time left]
   dots: [number, number, number][]; // [per second, time left, source spot]
@@ -140,7 +144,7 @@ export interface RunState {
   offer: Offer | null;
   offerMisses: number;
   /** rule counters */
-  counters: { arrive: number; wild: number; copy: number; shield: number; second: number; tunnel: number; family: number };
+  counters: { arrive: number; wild: number; copy: number; shield: number; second: number; tunnel: number; family: number; guard?: number };
   bigFriendUses: number;
   effects: { rally: number; rallyX: number; reveal: number; revealX: number; aurora: number; auroraX: number; bumpBoost: number; bumpBoostX: number; gust: number };
   waveDone: Record<number, { spawned: number; left: number }>;
@@ -189,6 +193,11 @@ export class Run {
   lanterns: { x: number; y: number }[] = [];
   private autoT = 0;
   private shadowDir = new Map<number, { dx: number; dy: number; len: number } | null>();
+  /** playstyle bonuses active right now (from the species on the board) */
+  styleTiers: { style: string; n: number; tier: number }[] = [];
+  private styleKey = '';
+  private styleMods: Tagged[] = [];
+  private styleRules: Rule[] = [];
 
   constructor(state: RunState) {
     this.s = state;
@@ -272,7 +281,7 @@ export class Run {
 
   private refreshMods(): void {
     const s = this.s;
-    const tagged: Tagged[] = [...s.setup.meta];
+    const tagged: Tagged[] = [...s.setup.meta, ...this.styleMods];
     for (const id of s.treats) {
       const t = TREAT_BY_ID[id];
       if (t?.mods) for (const m of t.mods) tagged.push({ mod: m, layer: 'treat' });
@@ -295,7 +304,7 @@ export class Run {
     if (hives) tagged.push({ mod: { k: 'power', x: hives, when: { terrain: 'hive' } }, layer: 'twist-hive-all' });
     // run stats
     const rm = new Map<RunStat, { x: number; a: number }>();
-    const runKeys = new Set<string>(['callCost', 'bounty', 'pantry', 'restock', 'startBerries', 'invites', 'inviteEvery', 'rerolls', 'treatChoices', 'boostCost', 'predSpeed', 'predNerve', 'bossNerve', 'bumpAll', 'waveBonus', 'shuffleFee', 'acorns', 'pebbles', 'xp', 'friendship', 'bigFriendCharge', 'stampedeBerries', 'researchSpeed', 'workshopCost', 'might', 'teamSize']);
+    const runKeys = new Set<string>(['charmSlots', 'callCost', 'bounty', 'pantry', 'restock', 'startBerries', 'invites', 'inviteEvery', 'rerolls', 'treatChoices', 'boostCost', 'predSpeed', 'predNerve', 'bossNerve', 'bumpAll', 'waveBonus', 'shuffleFee', 'acorns', 'pebbles', 'xp', 'friendship', 'bigFriendCharge', 'stampedeBerries', 'researchSpeed', 'workshopCost', 'might', 'teamSize']);
     const stackTagged: Tagged[] = [];
     const treatAdd = new Map<string, number>();
     for (const t of tagged) {
@@ -304,16 +313,17 @@ export class Run {
         const cur = rm.get(k) ?? { x: 1, a: 0 };
         if (t.mod.a !== undefined) cur.a += t.mod.a;
         if (t.mod.x !== undefined) {
-          if (t.layer === 'treat') treatAdd.set(k, (treatAdd.get(k) ?? 0) + (t.mod.x - 1));
+          if (t.layer === 'treat' || t.layer === 'charm') treatAdd.set(`${t.layer}:${k}`, (treatAdd.get(`${t.layer}:${k}`) ?? 0) + (t.mod.x - 1));
           else cur.x *= t.mod.x;
         }
         rm.set(k, cur);
       } else stackTagged.push(t);
     }
-    for (const [k, v] of treatAdd) {
-      const cur = rm.get(k as RunStat) ?? { x: 1, a: 0 };
-      cur.x *= Math.max(0, 1 + v);
-      rm.set(k as RunStat, cur);
+    for (const [lk, v] of treatAdd) {
+      const k = lk.slice(lk.indexOf(':') + 1) as RunStat;
+      const cur = rm.get(k) ?? { x: 1, a: 0 };
+      cur.x *= Math.max(0.05, 1 + v);
+      rm.set(k, cur);
     }
     this.runMods = rm;
     const quirks: StatEnv['quirks'] = {};
@@ -353,6 +363,8 @@ export class Run {
   ensureStats(): void {
     if (!this.dirty) return;
     this.dirty = false;
+    this.updateStyles();
+    this.dirty = false;
     const { stats, combos } = computeBoard(this.board(), this.env);
     this.stats = stats;
     this.combos = combos;
@@ -366,6 +378,35 @@ export class Run {
     let top = 1;
     for (const st of this.s.stacks) if (st) for (const c of st.members) top = Math.max(top, c.lv);
     this.s.rec.topLevel = Math.max(this.s.rec.topLevel, top);
+  }
+
+  /** playstyle bonuses: how many of each style's species are on the board */
+  private updateStyles(): void {
+    const onBoard = new Set<string>();
+    for (const st of this.s.stacks) if (st) for (const c of st.members) onBoard.add(c.sp);
+    const tiers: { style: string; n: number; tier: number }[] = [];
+    const mods: Tagged[] = [];
+    const rules: Rule[] = [];
+    for (const style of STYLES) {
+      const n = style.species.filter((sp) => onBoard.has(sp)).length;
+      let tier = 0;
+      for (const t of style.tiers)
+        if (n >= t.n) {
+          tier++;
+          for (const m of t.mods) mods.push({ mod: m, layer: `style-${style.id}-${t.n}` });
+          if (t.rule) rules.push(t.rule);
+        }
+      if (n >= 2) tiers.push({ style: style.id, n, tier });
+    }
+    const key = tiers.map((t) => `${t.style}${t.tier}`).join(',');
+    this.styleTiers = tiers;
+    if (key === this.styleKey) return;
+    const before = this.styleKey;
+    this.styleKey = key;
+    this.styleMods = mods;
+    this.styleRules = rules;
+    this.refreshMods();
+    if (before !== '' || key !== '') this.events.push({ t: 'style', tiers });
   }
 
   markDirty(): void {
@@ -395,7 +436,7 @@ export class Run {
     const def = PREDATOR_BY_ID[kind]!;
     const star = this.s.setup.star > 0 ? this.level.stars[this.s.setup.star - 1]!.nerve : 1;
     const brave = this.twist('brave') ?? 1;
-    const tune = this.s.setup.flash?.includes('flat') ? (LEVEL_TUNE['l1'] ?? 1) * 1.6 : (this.level.tune ?? 1) * (LEVEL_TUNE[this.level.id] ?? 1);
+    const tune = this.s.setup.flash?.includes('flat') ? B.flatTune : (this.level.tune ?? 1) * (LEVEL_TUNE[this.level.id] ?? 1);
     const flash = this.s.setup.flash?.includes('brave') ? 1.6 : 1;
     const warm = wave >= B.warmup.waves ? 1 : B.warmup.from + ((1 - B.warmup.from) * (wave - 1)) / (B.warmup.waves - 1);
     return B.nerveBase * def.nerve * Math.pow(B.nerveGrowth, this.curvePos(wave)) * star * brave * tune * this.stat('predNerve').x * flash * warm;
@@ -497,6 +538,7 @@ export class Run {
   }
 
   private findRule<K extends Rule['kind']>(kind: K, sp?: string): Extract<Rule, { kind: K }> | null {
+    for (const r of this.styleRules) if (r.kind === kind) return r as Extract<Rule, { kind: K }>;
     for (const id of this.s.treats) {
       const r = TREAT_BY_ID[id]?.rule;
       if (r && r.kind === kind) return r as Extract<Rule, { kind: K }>;
@@ -625,12 +667,24 @@ export class Run {
     const st = this.s.stacks[spot];
     const j = idx + dir;
     if (!st || j < 0 || j >= st.members.length) return false;
+    if (!this.reorderFits(st, idx, j)) return false;
     this.snapshot();
     [st.members[idx], st.members[j]] = [st.members[j]!, st.members[idx]!];
     this.mergeTop(st);
     this.dirty = true;
     this.events.push({ t: 'shuffle', spot });
     return true;
+  }
+
+  /** a stack can only be reordered if it still fits its spot (a baby panda's extra height only counts as the base) */
+  reorderFits(st: StackRT, i: number, j: number): boolean {
+    const m = st.members;
+    [m[i], m[j]] = [m[j]!, m[i]!];
+    this.dirty = true;
+    const ok = m.length <= this.heightCapOf(st.spot);
+    [m[i], m[j]] = [m[j]!, m[i]!];
+    this.dirty = true;
+    return ok;
   }
 
   sendHome(spot: number, idx: number): boolean {
@@ -908,6 +962,8 @@ export class Run {
     // invites refill
     const every = Math.max(3, B.inviteEvery + Math.round(this.stat('inviteEvery').a));
     if (!this.twist('noInvites') && w > 1 && (w - 1) % every === 0) s.invites = Math.min(s.invites + 1, 9);
+    const guard = this.findRule('guardPerWave');
+    s.counters.guard = guard ? guard.n : 0;
     this.events.push({ t: 'wave', n: w });
     if (w > s.setup.best && s.setup.best > 0 && s.rec.bestWaveMoment === 0) {
       s.rec.bestWaveMoment = w;
@@ -1208,6 +1264,11 @@ export class Run {
       this.events.push({ t: 'tunnel', uid: p.uid });
       return;
     }
+    if ((s.counters.guard ?? 0) > 0 && p.boss !== 2) {
+      s.counters.guard!--;
+      this.events.push({ t: 'guard', uid: p.uid });
+      return;
+    }
     let eat = p.size;
     if (s.counters.shield > 0) {
       const saved = Math.min(eat, s.counters.shield);
@@ -1388,7 +1449,7 @@ export class Run {
       if (stat.splashLoud > 0)
         for (const o of this.s.preds) if (o !== p && Math.hypot(o.x - p.x, o.y - p.y) < 1) this.hurt(o, S * sc.loud.power * stat.splashLoud, st.spot, 'loud', stat);
       if (stat.splashStartle > 0 && p.state === 0) this.freezeP(p, sc.startle.freeze * stat.splashStartle);
-      if (stat.knock > 0 && p.state === 0) p.d = Math.max(0, p.d - stat.knock * (p.boss ? 0.3 : 1));
+      if (stat.knock > 0 && p.state === 0) this.knockBack(p, stat.knock * (p.boss ? 0.3 : 1));
       if (stat.mark > 0) {
         p.mark = Math.max(p.mark, stat.mark);
         p.markT = 3;
@@ -1489,9 +1550,24 @@ export class Run {
     if (res !== 1) this.observe(p.kind, def.journal.behaviours.some((b) => b.id === 'aww') ? 'aww' : 'resist');
     const total = amt * res * (1 + p.mark) * (stat.vs[p.kind] ?? 1) / (1 + p.packNear);
     p.dots.push([total / B.scare.aww.dot, B.scare.aww.dot, spot]);
-    p.coo = Math.max(p.coo, stat.coo * cooScale * (p.boss ? 0.4 : 1));
+    // resistance builds with every second of cooing, so a predator can't be held more than about a third of the time
+    const want = stat.coo * cooScale * (p.boss ? 0.4 : 1) * Math.max(0, 1 - p.resist);
+    const extra = want - Math.max(0, p.coo);
+    if (extra > 0) {
+      p.coo = Math.max(0, p.coo) + extra;
+      p.resist = Math.min(1, p.resist + extra * B.scare.aww.resist);
+    }
     p.lastHit = spot;
     p.lastHitT = this.s.t;
+  }
+
+  /** push a predator back along its path, up to its knockback allowance */
+  private knockBack(p: Pred, tiles: number): void {
+    const room = Math.max(0, B.knockMax - (p.knocked ?? 0));
+    const k = Math.min(tiles, room, p.d);
+    if (k <= 0) return;
+    p.d -= k;
+    p.knocked = (p.knocked ?? 0) + k;
   }
 
   private freezeP(p: Pred, sec: number): void {
@@ -1516,6 +1592,32 @@ export class Run {
     this.ensureStats();
     const st = this.stats.get(spot);
     if (!st) return null;
+    return this.shadowFor(spot, st);
+  }
+
+  /** route points (every 0.3 tiles), for measuring how much path a shadow would cover */
+  private routeSamples: { x: number; y: number }[] | null = null;
+
+  /** how many route points the stack now at `from` would shade if it stood at `to` (players and bots plan with it) */
+  shadowCoverage(from: number, to: number): number {
+    this.ensureStats();
+    const st = this.stats.get(from);
+    if (!st) return 0;
+    const sh = this.shadowFor(to, st);
+    if (!sh) return 0;
+    if (!this.routeSamples) {
+      this.routeSamples = [];
+      for (const r of this.map.routes) for (let d = 0.5; d < r.length - 0.5; d += 0.3) {
+        const p = routePos(r, d);
+        this.routeSamples.push({ x: p.x, y: p.y });
+      }
+    }
+    let n = 0;
+    for (const p of this.routeSamples) if (this.inShadow(to, p.x, p.y, sh)) n++;
+    return n;
+  }
+
+  private shadowFor(spot: number, st: StackStats): { dx: number; dy: number; len: number; wid: number; twin: boolean } | null {
     const sp = this.map.spots[spot]!;
     let dir = this.shadowDir.get(spot);
     if (dir === undefined) {
@@ -1545,6 +1647,7 @@ export class Run {
       this.shadowDir.set(spot, dir);
     }
     if (!dir) return null;
+    this.shadowDir.set(spot, dir);
     let len = st.shadowLen * dir.len;
     const fog = this.twist('fog');
     if (fog) len *= fog;
@@ -1626,7 +1729,7 @@ export class Run {
         if (s.setup.flash?.includes('bowling')) bump *= 2;
         if (p.boss) bump *= 0.5;
         p.nerve -= bump;
-        p.d = Math.max(0, p.d - B.bumpKnock * (snow ? 2 : 1) * (p.boss ? 0.3 : 1));
+        this.knockBack(p, B.bumpKnock * (snow ? 2 : 1) * (p.boss ? 0.3 : 1));
         p.tumble = 0.6;
         p.lastHitT = s.t;
         this.events.push({ t: 'bump', uid: p.uid, by: f.uid, link: f.link + 1 });

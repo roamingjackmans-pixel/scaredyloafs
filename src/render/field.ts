@@ -11,6 +11,7 @@ import { drawText, fitScale, makeCanvas, noise, textWidth } from './pixel';
 import { critterCanvas, critterSilhouette, type Pose } from './sprites/critters';
 import { bigOneCanvas, predatorCanvas, type PredPose } from './sprites/predators';
 import { bamboo, grassFront, lantern, levelBackground } from './sprites/world';
+import { charmDot } from './sprites/charms';
 
 const T = B.tile;
 const W = B.cols * T;
@@ -91,6 +92,8 @@ export class FieldRenderer {
   private gates: [number, number, number][] = [];
   private time = 0;
   settings: Settings | null = null;
+  /** ranks of the charms each species wears (a little collar dot on the field) */
+  charmRanks: Record<string, number[]> = {};
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -519,6 +522,16 @@ export class FieldRenderer {
         ctx.drawImage(img, -8, -16);
         ctx.restore();
       } else ctx.drawImage(img, x, y);
+      const charms = this.charmRanks[m.sp];
+      if (charms?.length) {
+        // collar charms: a pixel or two at the neck
+        ctx.fillStyle = charmDot(charms[0]!);
+        ctx.fillRect(x + 7, y + 12, 2, 1);
+        if (charms[1]) {
+          ctx.fillStyle = charmDot(charms[1]);
+          ctx.fillRect(x + 9, y + 12, 1, 1);
+        }
+      }
       if (m.lv > 1) {
         const s = String(m.lv);
         drawText(ctx, s, x + 13, y + 8, '#fff3b0', '#3a2a1a');

@@ -4,8 +4,9 @@ import { SPECIES } from '../data/species';
 import { TOWN_DEFAULTS, TOWN_STYLES, type TownCategory } from '../data/town';
 import type { ScareType } from '../data/types';
 import type { RunState } from './run';
+import type { Charm } from './charms';
 
-export const PROFILE_VERSION = 1;
+export const PROFILE_VERSION = 2;
 
 export interface Settings {
   music: number;
@@ -104,6 +105,8 @@ export interface Profile {
   lastStar: number;
   decor: { owned: Record<string, number>; placed: { uid: number; id: string; x: number; y: number }[]; uid: number };
   garden: { plots: { stage: number; kind: number }[]; harvests: number };
+  /** collar charms: the chest (up to 1000), what each pet wears, and the last run's finds waiting to be kept or sold */
+  charms: { chest: Charm[]; worn: Record<string, number[]>; next: number; pending: Charm[]; sold: number };
   /** town style cosmetics: owned and chosen */
   town: { owned: string[]; sel: Record<TownCategory, string> };
   chores: { sorted: number; brushed: number; petted: number };
@@ -174,6 +177,7 @@ export function defaultProfile(now = Date.now()): Profile {
     lastStar: 0,
     decor: { owned: { daisies: 2, bench: 1 }, placed: [], uid: 1 },
     garden: { plots: [{ stage: 0, kind: 0 }, { stage: 0, kind: 1 }, { stage: 0, kind: 2 }], harvests: 0 },
+    charms: { chest: [], worn: {}, next: 1, pending: [], sold: 0 },
     town: { owned: TOWN_STYLES.filter((s) => s.price === 0).map((s) => s.id), sel: { ...TOWN_DEFAULTS } },
     chores: { sorted: 0, brushed: 0, petted: 0 },
     settings: defaultSettings(),

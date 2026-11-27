@@ -66,4 +66,17 @@ describe('saves', () => {
     expect(p.settings.music).toBeGreaterThan(0);
     expect(p.research.slots.length).toBe(2);
   });
+
+  it('v1 saves gain an empty charm chest and become v2, keeping any charms they already have', () => {
+    const old = JSON.parse(JSON.stringify(defaultProfile(0))) as Record<string, unknown>;
+    old.v = 1;
+    delete old.charms;
+    const m = migrate(old);
+    expect(m.v).toBe(2);
+    expect(m.charms.chest).toEqual([]);
+    const kept = JSON.parse(JSON.stringify(defaultProfile(0))) as Record<string, any>;
+    kept.v = 1;
+    kept.charms.chest = [{ id: 5, rank: 2, shape: 'bell', style: 'thrift', name: 'Lucky Bell', perks: [{ p: 't-start', v: 20 }], level: 'l1', look: 1 }];
+    expect(migrate(kept).charms.chest).toHaveLength(1);
+  });
 });

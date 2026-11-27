@@ -222,6 +222,45 @@ The long winter, region by region: short, skippable scenes between levels, villa
 advance chatter too), and a warm little reveal at the end of each region that says it's a fine place to rest. Scenes
 can be reread in the journal.
 
+## 6b. Playstyles and collar charms
+
+- **Five playstyles** (`src/data/styles.ts`), each built on four species with only two species shared:
+  Sticky Trap (slow down: raccoon, otter, piglet, lamb), Flurry (super-fast acts: hamster, chipmunk, ferret, cat),
+  Bulwark (hard to get past: hedgehog, capybara, baby panda, duckling), Long Shadows (bunny, owlet, red panda,
+  fennec), Cuddle Stampede (quokka, puppy, lamb, duckling). Each style's bonus grows with how many of its species are
+  on the board (2, 3, 4), so every style needs four kinds of critter to really work. Measured by the style bot
+  (`npm run balance`): the best style reaches at most ~20% further than the third best (1.06 at release).
+- **Holds wear off:** freezes and coos add to a predator's resistance (coos for every second they hold), which fades
+  over a few seconds, so a predator is held at most about a third of the time; and it can only be knocked back 3
+  tiles in all. A defensive team slows predators a great deal but never holds
+  them forever, so a harder level always asks for more scaring.
+- **Collar charms** (`src/data/charms.ts`, `src/core/charms.ts`): random loot with 1–3 good perks, each with a 30%
+  chance of one downside (from any style, never touching its own perk's stat). Perks belong to a style (or Thrift)
+  and many name a species, so the loot shapes each player's best strategy. Ranks Scrap → Tin → Copper → Silver →
+  Gold → Starlight follow the level where the charm was found (and deep waves, star tiers). A Starlight charm whose
+  perks suit your style adds 15–50% to how far a run gets (16–40% measured per style in the balance report).
+- **Drops:** about 2 for a 20-minute run up to 10 for a 4-hour one (game time, so speed doesn't matter), +1 for a
+  clear. Keep or sell each on the run summary; anything left undecided is kept.
+- **Chest:** up to 1000, searchable by kind or by one perk. "defense" finds sturdy-pantry, courage and knock-back
+  perks and slow-down perks; "quokka attacks faster" finds a perk that speeds up quokkas (every word has to land in
+  the same perk, and downsides don't count). "Acts faster" perks can name any critter with a playstyle; "scarier"
+  perks name a critter of their own style. Sortable by newest, rank or best for the team; "keep safe" protects a charm
+  from selling.
+- **Wearing:** one charm per team pet (two with the Double Collars pebble unlock). A charm works while its pet is on
+  the team. Charms add up inside one layer (like treats), so many charms grow steadily rather than multiplying.
+- **Balance:** the calibration bots wear their best charms, so level difficulty already expects them. Clearing a
+  level never clears the next without new upgrades, a good charm or a change of strategy.
+
+## 6c. Account, sync and offline
+
+- The game is an installable PWA and plays fully offline (everything is precached on first load).
+- An optional Shoallhell account (Settings → Account; the same account as the owner's other games) keeps a copy of
+  the save in the cloud: it goes up a moment after changes (at most every ~30 s), at the end of every run and when
+  the app hides; it comes down when another device has a newer one. Offline play syncs when the connection returns.
+- Conflicts: the newer save wins and the other is kept on that device as a backup; a fresh device never overwrites
+  real progress; if a device and the account both have progress on first sign-in, the player chooses.
+- A friends list (friend codes, requests, who's online) is there for co-op later.
+
 ## 7. Levels and regions (first release)
 
 3 regions × 6 levels. Each level: a new hand-made layout, a light, new predators and leaders, a rule twist and a new

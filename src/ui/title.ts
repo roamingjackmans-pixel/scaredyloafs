@@ -9,6 +9,7 @@ import { critterPortrait } from '../render/sprites/critters';
 import { pic } from './common';
 import { btn, h, icon } from './dom';
 import { nav } from './nav';
+import { canInstall, promptInstall } from './install';
 
 export class TitleScreen implements Screen {
   el: HTMLElement;
@@ -57,6 +58,7 @@ export class TitleScreen implements Screen {
         audio.unlock();
         nav.village();
       }, 'big', { style: 'min-width:240px' }),
+      canInstall() ? btn('Install as an app (plays offline)', () => void promptInstall(), 'ghost', { style: 'min-width:240px' }) : null,
       h('div', { class: 'version' }, typeof __GAME_VERSION__ === 'string' ? __GAME_VERSION__ : ''),
     );
     audio.playMusic('title');

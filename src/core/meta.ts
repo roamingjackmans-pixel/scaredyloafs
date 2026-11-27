@@ -15,6 +15,8 @@ import { WORKSHOP, WORKSHOP_BY_ID } from '../data/workshop';
 import { fmt } from './num';
 import type { LevelRecord, Profile, RunRecord } from './profile';
 import { Rng, hashStr } from './rng';
+import { charmMods, charmsForRun, rollCharm, sellPrice, type Charm } from './charms';
+import { CHEST_SIZE, SLOTS_PER_PET } from '../data/charms';
 import { pairKey, type RunSetup, type RunState } from './run';
 import type { Tagged } from './stats';
 
@@ -305,13 +307,14 @@ export function buildSetup(p: Profile, o: StartOptions): RunSetup {
   const easy = a.easyChair;
   const scouting = (o.scouting ?? a.scouting) && f.has('scouting') && (levelRec(p, o.levelId).best[o.star] ?? 0) >= 10;
   const startWave = scouting ? scoutStart(p, o.levelId, o.star) : 1;
+  const team = validTeam(p);
   return {
     levelId: o.levelId,
     star: o.star,
     seed: o.seed,
-    team: validTeam(p).map((sp) => ({ sp, leader: leaderOf(p, sp) })),
+    team: team.map((sp) => ({ sp, leader: leaderOf(p, sp) })),
     bigFriend: p.bigFriend && p.bigOnes.includes(p.bigFriend) ? p.bigFriend : undefined,
-    meta: metaMods(p),
+    meta: [...metaMods(p), ...wornCharms(p, team).flatMap((c) => charmMods(c))],
     mightFor: mightFor(p),
     friends: friendsMult(p),
     startWave,
@@ -338,6 +341,77 @@ export function acornsForWaves(levelId: string, from: number, to: number, oldBes
   let total = 0;
   for (let w = from; w <= to; w++) total += B.acornBase * Math.pow(B.acornGrowth, off + w - 1) * (w > oldBest ? B.acornNewBest : 1);
   return Math.floor(total * mult);
+}
+
+// ---------------------------------------------------------------------------------------------------------- charms
+
+export function charmSlots(p: Profile): number {
+  return SLOTS_PER_PET + Math.round(metaStat(p, 'charmSlots').a);
+}
+
+/** charms worn by the given pets (only pets on the team count in a run) */
+export function wornCharms(p: Profile, team: string[]): Charm[] {
+  const byId = new Map(p.charms.chest.map((c) => [c.id, c]));
+  const out: Charm[] = [];
+  const slots = charmSlots(p);
+  for (const sp of team) for (const id of (p.charms.worn[sp] ?? []).slice(0, slots)) {
+    const c = byId.get(id);
+    if (c) out.push(c);
+  }
+  return out;
+}
+
+/** who wears this charm, if anyone */
+export function wearerOf(p: Profile, id: number): string | null {
+  for (const [sp, ids] of Object.entries(p.charms.worn)) if (ids.includes(id)) return sp;
+  return null;
+}
+
+export function hangCharm(p: Profile, id: number, sp: string, slot: number): boolean {
+  if (!p.charms.chest.some((c) => c.id === id) || slot >= charmSlots(p)) return false;
+  for (const ids of Object.values(p.charms.worn)) {
+    const i = ids.indexOf(id);
+    if (i >= 0) ids.splice(i, 1);
+  }
+  const list = (p.charms.worn[sp] ??= []);
+  list[slot] = id;
+  p.charms.worn[sp] = list.filter((x) => typeof x === 'number');
+  return true;
+}
+
+export function unhangCharm(p: Profile, id: number): void {
+  for (const [sp, ids] of Object.entries(p.charms.worn)) p.charms.worn[sp] = ids.filter((x) => x !== id);
+}
+
+/** keep a found charm (false when the chest is full) */
+export function keepCharm(p: Profile, id: number): boolean {
+  const i = p.charms.pending.findIndex((c) => c.id === id);
+  if (i < 0 || p.charms.chest.length >= CHEST_SIZE) return false;
+  p.charms.chest.push(p.charms.pending.splice(i, 1)[0]!);
+  return true;
+}
+
+/** sell a charm (from the chest or the finds), for acorns */
+export function sellCharm(p: Profile, id: number): number {
+  let c = p.charms.pending.find((x) => x.id === id);
+  if (c) p.charms.pending = p.charms.pending.filter((x) => x.id !== id);
+  else {
+    c = p.charms.chest.find((x) => x.id === id);
+    if (!c || c.fav) return 0;
+    p.charms.chest = p.charms.chest.filter((x) => x.id !== id);
+    unhangCharm(p, id);
+  }
+  const price = sellPrice(c);
+  p.acorns += price;
+  p.charms.sold++;
+  return price;
+}
+
+/** finds not dealt with on the summary are kept (or sold if the chest is full) */
+export function settlePending(p: Profile): number {
+  let sold = 0;
+  for (const c of [...p.charms.pending]) if (!keepCharm(p, c.id)) sold += sellCharm(p, c.id);
+  return sold;
 }
 
 export interface Moment {
@@ -374,6 +448,7 @@ export interface RunSummary {
   next?: string;
   minutes: number;
   observed: number;
+  charms: Charm[];
 }
 
 export function leverFor(kind: string): string {
@@ -540,6 +615,14 @@ export function finishRun(p: Profile, s: RunState, now = Date.now()): RunSummary
   const visitor = rollVisitor(p, s.setup.seed ^ p.totals.runs);
   if (visitor) moments.push({ kind: 'visitor', text: `${leaderName(visitor.leader)}${visitor.coloring ? ` (${COLORINGS.find((c) => c.id === visitor.coloring)!.name})` : ''} wandered into the village.` });
   moments.push({ kind: 'scared', text: `${fmt(s.rec.scared)} predators sent home for a nap.` });
+  // collar charms: more for longer runs, better from harder places
+  settlePending(p);
+  const charms: Charm[] = [];
+  const crng = new Rng(hashStr(`charms-${s.setup.seed}-${p.totals.runs}`));
+  const nCharms = charmsForRun(s.t, s.cleared);
+  for (let i = 0; i < nCharms; i++) charms.push(rollCharm(crng, lv, wave, p.charms.next++, star));
+  p.charms.pending.push(...charms);
+  if (charms.length) moments.push({ kind: 'visitor', text: `${charms.length} collar charm${charms.length > 1 ? 's' : ''} found!` });
   // garden grows a step every finished run
   for (const plot of p.garden.plots) plot.stage = Math.min(4, plot.stage + 1);
   // pay
@@ -571,7 +654,7 @@ export function finishRun(p: Profile, s: RunState, now = Date.now()): RunSummary
     visitor: visitor ?? undefined, unlocks, decor, moments, topType, eaten,
     lever: eaten[0] && !s.cleared ? leverFor(eaten[0][0]) : undefined,
     next: nu ? `${nu.track.name} for ${fmt(nu.cost)} acorns` : undefined,
-    minutes, observed,
+    minutes, observed, charms,
   };
 }
 
