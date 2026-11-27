@@ -27,7 +27,7 @@ export const B = {
   /** level L's wave 1 starts this many "waves" further along the curve than level L-1's */
   // (src/data/curve.ts holds the per-level steps the simulator calibrated; these are the fallback)
   levelStepWaves: [0, 45, 46, 47, 48, 48, 49, 49, 50, 50, 50, 51, 51, 51, 52, 52, 52, 52, 53, 53],
-  bigOneNerve: 30, // × a normal wave-100 predator (each Big One multiplies again by its own nerve)
+  bigOneNerve: 6, // × a normal wave-100 predator (each Big One multiplies again by its own nerve)
   fleeSpeed: 2.2, // × speed when fleeing
   bump: 0.28, // a fleeing predator takes this × its max nerve from each one it bumps
   bumpKnock: 0.5, // tiles of knockback
@@ -94,7 +94,7 @@ export const B = {
   // ---- acorns: Σ over waves reached of acornBase × acornGrowth^(offset(L) + w - 1): the same curve position as the
   // nerve, so a harder level pays more by itself
   acornBase: 1.5,
-  acornGrowth: 1.056,
+  acornGrowth: 1.055,
   acornNewBest: 2, // × for waves past your old best (the first time)
 
   // ---- pebbles

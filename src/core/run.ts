@@ -2,6 +2,7 @@
 // Math.random (seeded streams). The renderer and the balance simulator both drive this same code. RunState is plain
 // JSON so a run saves and resumes exactly, mid-wave.
 import { B, levelOffset } from '../data/balance';
+import { LEVEL_TUNE } from '../data/curve';
 import { BIG_ONE_BY_ID } from '../data/bigones';
 import { COMBOS } from '../data/combos';
 import { LEVEL_BY_ID, levelIndex } from '../data/levels';
@@ -392,7 +393,7 @@ export class Run {
     const def = PREDATOR_BY_ID[kind]!;
     const star = this.s.setup.star > 0 ? this.level.stars[this.s.setup.star - 1]!.nerve : 1;
     const brave = this.twist('brave') ?? 1;
-    const tune = this.level.tune ?? 1;
+    const tune = (this.level.tune ?? 1) * (LEVEL_TUNE[this.level.id] ?? 1);
     const flash = this.s.setup.flash?.includes('brave') ? 1.6 : 1;
     const warm = wave >= B.warmup.waves ? 1 : B.warmup.from + ((1 - B.warmup.from) * (wave - 1)) / (B.warmup.waves - 1);
     return B.nerveBase * def.nerve * Math.pow(B.nerveGrowth, this.curvePos(wave)) * star * brave * tune * this.stat('predNerve').x * flash * warm;

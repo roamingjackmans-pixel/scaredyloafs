@@ -457,7 +457,7 @@ export interface WorkshopTrack {
   cap?: number;
   /** level id that must be cleared first */
   unlock?: string;
-  /** each level multiplies (1 + a) instead of adding a; every 25 levels also doubles it (milestone bumps) */
+  /** each level multiplies (1 + a) instead of adding a; every 25 levels adds a ×1.1 milestone bump */
   compound?: boolean;
   /** explicit costs per level (for small pebble tracks) */
   costs?: number[];

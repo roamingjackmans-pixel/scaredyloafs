@@ -1,17 +1,17 @@
 // Workshop tracks (permanent upgrades). cost = base × r^owned, staggered so one track is always cheap. Compound tracks
-// multiply by (1 + a) per level and double every 25 levels (milestone bumps) so old tracks stay worth buying; the rest
+// multiply by (1 + a) per level, with a ×1.1 milestone bump every 25 levels so old tracks stay worth buying; the rest
 // add `a` per level, with a soft cap above `cap` (effective = cap × (x / cap)^0.5).
 import type { WorkshopTrack } from './types';
 
 export const WORKSHOP: WorkshopTrack[] = [
-  { id: 'w-pesky', name: 'Pie Oven', text: 'Pesky stacks +8% scarier per level.', group: 'scare', currency: 'acorns', base: 8, r: 1.125, per: { k: 'power.pesky', a: 0.08 }, compound: true },
-  { id: 'w-loud', name: 'Drum Kit', text: 'Loud stacks +8% scarier per level.', group: 'scare', currency: 'acorns', base: 9, r: 1.125, per: { k: 'power.loud', a: 0.08 }, compound: true },
-  { id: 'w-spooky', name: 'Shadow Lamp', text: 'Spooky stacks +8% scarier per level.', group: 'scare', currency: 'acorns', base: 10, r: 1.125, per: { k: 'power.spooky', a: 0.08 }, compound: true },
-  { id: 'w-startle', name: 'Spring Box', text: 'Startle stacks +8% scarier per level.', group: 'scare', currency: 'acorns', base: 11, r: 1.125, per: { k: 'power.startle', a: 0.08 }, compound: true },
-  { id: 'w-aww', name: 'Bow Loom', text: 'Aww stacks +8% scarier per level.', group: 'scare', currency: 'acorns', base: 12, r: 1.125, per: { k: 'power.aww', a: 0.08 }, compound: true },
-  { id: 'w-care', name: 'Critter Care', text: 'Every critter +5% might per level.', group: 'scare', currency: 'acorns', base: 30, r: 1.15, per: { k: 'might', a: 0.05 }, compound: true },
-  { id: 'w-bump', name: 'Bowling Lane', text: 'Stampede bumps +5% harder per level.', group: 'scare', currency: 'acorns', base: 40, r: 1.14, per: { k: 'bumpAll', a: 0.05 }, compound: true },
-  { id: 'w-berries', name: 'Berry Bushes', text: 'Predators drop +5% berries per level.', group: 'economy', currency: 'acorns', base: 14, r: 1.13, per: { k: 'bounty', a: 0.05 }, compound: true },
+  { id: 'w-pesky', name: 'Pie Oven', text: 'Pesky stacks +8% scarier per level.', group: 'scare', currency: 'acorns', base: 8, r: 1.13, per: { k: 'power.pesky', a: 0.08 }, compound: true },
+  { id: 'w-loud', name: 'Drum Kit', text: 'Loud stacks +8% scarier per level.', group: 'scare', currency: 'acorns', base: 9, r: 1.13, per: { k: 'power.loud', a: 0.08 }, compound: true },
+  { id: 'w-spooky', name: 'Shadow Lamp', text: 'Spooky stacks +8% scarier per level.', group: 'scare', currency: 'acorns', base: 10, r: 1.13, per: { k: 'power.spooky', a: 0.08 }, compound: true },
+  { id: 'w-startle', name: 'Spring Box', text: 'Startle stacks +8% scarier per level.', group: 'scare', currency: 'acorns', base: 11, r: 1.13, per: { k: 'power.startle', a: 0.08 }, compound: true },
+  { id: 'w-aww', name: 'Bow Loom', text: 'Aww stacks +8% scarier per level.', group: 'scare', currency: 'acorns', base: 12, r: 1.13, per: { k: 'power.aww', a: 0.08 }, compound: true },
+  { id: 'w-care', name: 'Critter Care', text: 'Every critter +5% might per level.', group: 'scare', currency: 'acorns', base: 30, r: 1.17, per: { k: 'might', a: 0.05 }, compound: true },
+  { id: 'w-bump', name: 'Bowling Lane', text: 'Stampede bumps +5% harder per level.', group: 'scare', currency: 'acorns', base: 40, r: 1.16, per: { k: 'bumpAll', a: 0.05 }, compound: true },
+  { id: 'w-berries', name: 'Berry Bushes', text: 'Predators drop +5% berries per level.', group: 'economy', currency: 'acorns', base: 14, r: 1.14, per: { k: 'bounty', a: 0.05 }, compound: true },
   { id: 'w-wave', name: 'Wave Whistle', text: 'Wave bonuses +12% per level.', group: 'economy', currency: 'acorns', base: 16, r: 1.12, per: { k: 'waveBonus', a: 0.12 }, cap: 4 },
   { id: 'w-call', name: 'Calling Horn', text: 'Calls cost 2% less per level.', group: 'economy', currency: 'acorns', base: 20, r: 1.14, per: { k: 'callCost', a: -0.02 }, compound: true, max: 40 },
   { id: 'w-start', name: 'Starter Basket', text: '+15 starting berries per level.', group: 'economy', currency: 'acorns', base: 10, r: 1.11, per: { k: 'startBerries', a: 15 }, cap: 600 },
