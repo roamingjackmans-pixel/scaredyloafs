@@ -4,7 +4,7 @@ import { B } from '../data/balance';
 import { BIG_ONE_BY_ID } from '../data/bigones';
 import { DECOR_BY_ID } from '../data/decor';
 import type { Profile } from '../core/profile';
-import { fitScale, makeCanvas, noise } from './pixel';
+import { makeCanvas, noise } from './pixel';
 import { critterCanvas, type Pose } from './sprites/critters';
 import { bigOneCanvas } from './sprites/predators';
 import { decor, gardenPlants, type BuildingKind } from './sprites/world';
@@ -147,6 +147,12 @@ export class VillageRenderer {
   bctx: CanvasRenderingContext2D;
   private bg: HTMLCanvasElement | null = null;
   private bgKey = '';
+  /** the whole screen in art pixels, and where the 192×256 town map sits in it */
+  private full = { w: W, h: H, mx: 0, my: 0 };
+  private fullBuf: HTMLCanvasElement;
+  private fctx: CanvasRenderingContext2D;
+  /** the scene around the map: forest above, grass below, trees at the sides (drawn once) */
+  private around: HTMLCanvasElement | null = null;
   walkers: Walker[] = [];
   time = 0;
   highlight: { x: number; y: number; w: number; h: number; ok: boolean } | null = null;
@@ -156,28 +162,120 @@ export class VillageRenderer {
     this.ctx = canvas.getContext('2d')!;
     this.buf = makeCanvas(W, H);
     this.bctx = this.buf.getContext('2d')!;
+    this.fullBuf = makeCanvas(W, H);
+    this.fctx = this.fullBuf.getContext('2d')!;
   }
 
-  resize(box: { x: number; y: number; w: number; h: number }, dpr: number): void {
-    const { s, cssW, cssH } = fitScale(box, dpr, W, H);
-    if (this.canvas.width !== W * s) {
-      this.canvas.width = W * s;
-      this.canvas.height = H * s;
+  /**
+   * The town map fits the box (full width on a phone), and the picture carries on to the edges of the screen: trees
+   * behind the top buttons, grass behind the bottom ones (owner's request).
+   */
+  resize(box: { x: number; y: number; w: number; h: number }, dpr: number, screen: { w: number; h: number } = { w: box.x + box.w, h: box.y + box.h }): void {
+    const fit = Math.min(box.w / W, box.h / H); // css px per art px
+    const mx = Math.max(0, Math.round((box.x + (box.w - W * fit) / 2) / fit));
+    const my = Math.max(0, Math.round(box.y / fit));
+    const fw = Math.max(W + mx, Math.ceil(screen.w / fit));
+    const fh = Math.max(H + my, Math.ceil(screen.h / fit));
+    this.full = { w: fw, h: fh, mx, my };
+    const s = Math.max(1, Math.ceil(fit * dpr - 0.001));
+    if (this.canvas.width !== fw * s || this.canvas.height !== fh * s) {
+      this.canvas.width = fw * s;
+      this.canvas.height = fh * s;
     }
-    this.canvas.style.width = `${cssW}px`;
-    this.canvas.style.height = `${cssH}px`;
-    this.canvas.style.left = `${box.x + (box.w - cssW) / 2}px`;
-    this.canvas.style.top = `${box.y}px`;
+    if (this.fullBuf.width !== fw || this.fullBuf.height !== fh) {
+      this.fullBuf = makeCanvas(fw, fh);
+      this.fctx = this.fullBuf.getContext('2d')!;
+    }
+    this.canvas.style.width = `${fw * fit}px`;
+    this.canvas.style.height = `${fh * fit}px`;
+    this.canvas.style.left = '0px';
+    this.canvas.style.top = '0px';
+    this.around = null;
+  }
+
+  /** css px per art px, from the canvas as it really is on screen */
+  private css(): { r: DOMRect; f: number } {
+    const r = this.canvas.getBoundingClientRect();
+    return { r, f: r.width / this.full.w || 1 };
   }
 
   toTile(cx: number, cy: number): { x: number; y: number } {
-    const r = this.canvas.getBoundingClientRect();
-    return { x: ((cx - r.left) / r.width) * B.cols, y: ((cy - r.top) / r.height) * B.rows };
+    const { r, f } = this.css();
+    return { x: ((cx - r.left) / f - this.full.mx) / T, y: ((cy - r.top) / f - this.full.my) / T };
   }
 
   toClient(tx: number, ty: number): { x: number; y: number } {
-    const r = this.canvas.getBoundingClientRect();
-    return { x: r.left + (tx / B.cols) * r.width, y: r.top + (ty / B.rows) * r.height };
+    const { r, f } = this.css();
+    return { x: r.left + (this.full.mx + tx * T) * f, y: r.top + (this.full.my + ty * T) * f };
+  }
+
+  /** the scene beyond the town map, in the town's own look; drawn in map coordinates so it joins up seamlessly */
+  private aroundMap(): HTMLCanvasElement {
+    const { w: fw, h: fh, mx, my } = this.full;
+    if (this.around && this.around.width === fw && this.around.height === fh) return this.around;
+    const look = this.look;
+    const cv = makeCanvas(fw, fh);
+    const ctx = cv.getContext('2d')!;
+    ctx.fillStyle = look.grass;
+    ctx.fillRect(0, 0, fw, fh);
+    ctx.translate(mx, my);
+    const px = (x: number, y: number, c: string, w = 1, h = 1): void => {
+      ctx.fillStyle = c;
+      ctx.fillRect(Math.round(x), Math.round(y), w, h);
+    };
+    const inMap = (x: number, y: number): boolean => x >= 0 && x < W && y >= 0 && y < H;
+    // the same tufts and flowers as the map's own ground, carried on outwards
+    for (let y = -my; y < fh - my; y++)
+      for (let x = -mx; x < fw - mx; x++) {
+        if (inMap(x, y)) continue;
+        const n = noise(x, y, 5);
+        if (n < 0.06) px(x, y, look.grass2);
+        else if (n > 0.965) px(x, y, look.grassDark);
+      }
+    const c0x = Math.floor(-mx / T) - 1;
+    const c0y = Math.floor(-my / T) - 1;
+    for (let cy = c0y; cy * T < fh - my; cy++)
+      for (let cx = c0x; cx * T < fw - mx; cx++) {
+        if (cx >= 0 && cx < B.cols && cy >= 0 && cy < B.rows) continue;
+        const n = noise(cx, cy, 31);
+        if (n >= 0.35) continue;
+        const fx = cx * T + 2 + Math.floor(noise(cx, cy, 32) * 12);
+        const fy = cy * T + 3 + Math.floor(noise(cx, cy, 33) * 11);
+        if (n < 0.15) {
+          px(fx, fy, look.grassDark);
+          px(fx + 2, fy, look.grassDark);
+          px(fx + 1, fy - 1, look.grassDark);
+        } else {
+          px(fx, fy + 1, look.grassDark);
+          px(fx, fy, look.flowers[Math.floor(n * 40) % look.flowers.length]!);
+        }
+      }
+    // the lane leads up out of the village into the forest
+    const laneUp = (x: number, y: number): boolean => (y < 0 ? isLane(x, 0) : isLane(x, y));
+    for (let cy = -1; cy * T > -my - T; cy--) for (let cx = 0; cx < B.cols; cx++) if (isLane(cx, 0)) laneTile(ctx, cx * T, cy * T, cx, cy, look, laneUp);
+    // the forest: rows of trees above the map (the lowest row is the map's own top row, so the join is seamless),
+    // and trees down the sides on a wide screen
+    const trees: [number, number, number][] = [];
+    for (let k = 12; k >= 1; k--) {
+      const y = -9 - k * 10;
+      if (y < -my - 18) continue;
+      const off = k % 2 ? 8 : 0;
+      for (let x = Math.floor((-mx - T) / T) * T + off; x < fw - mx + T; x += T) {
+        const col = Math.floor((x + 8) / T);
+        if (col >= 0 && col < B.cols && isLane(col, 0)) continue;
+        trees.push([x, y, Math.abs(x) * 3 + k]);
+      }
+    }
+    for (let x = 0; x < B.cols; x++) if (!isLane(x, 0)) trees.push([x * T, -9, x * 3]);
+    for (let x = 0; x < B.cols; x += 2) if (!isLane(x, 0) && !isLane(x + 1, 0)) trees.push([x * T + 8, -2, x * 7 + 1]);
+    for (let x = Math.floor(-mx / T) * T; x < fw - mx; x += T) {
+      if (x > -T && x < W) continue;
+      for (let y = 6; y < H - 20; y += 18) if (noise(x, y, 41) < 0.32) trees.push([x + Math.floor(noise(x, y, 42) * 6) - 3, y, x + y]);
+    }
+    trees.sort((a, b) => a[1] - b[1]);
+    for (const [x, y, seed] of trees) townTree(ctx, x, y, look, seed);
+    this.around = cv;
+    return cv;
   }
 
   /** the critters who live here */
@@ -363,6 +461,7 @@ export class VillageRenderer {
 
   invalidate(): void {
     this.bgKey = '';
+    this.around = null;
   }
 
   render(dt: number, p: Profile, reduce: boolean): void {
@@ -459,8 +558,12 @@ export class VillageRenderer {
       ctx.strokeRect(hl.x * T + 0.5, hl.y * T + 0.5, hl.w * T - 1, hl.h * T - 1);
       ctx.globalAlpha = 1;
     }
+    // the whole screen: the scene around the town, then the town itself
+    const fc = this.fctx;
+    fc.drawImage(this.aroundMap(), 0, 0);
+    fc.drawImage(this.buf, this.full.mx, this.full.my);
     this.ctx.imageSmoothingEnabled = false;
-    this.ctx.drawImage(this.buf, 0, 0, this.canvas.width, this.canvas.height);
+    this.ctx.drawImage(this.fullBuf, 0, 0, this.canvas.width, this.canvas.height);
   }
 
   walkerAt(tx: number, ty: number): Walker | null {

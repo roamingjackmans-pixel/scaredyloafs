@@ -179,7 +179,7 @@ export class VillageScreen implements Screen {
     const vh = window.visualViewport?.height ?? window.innerHeight;
     const bottom = (this.el.querySelector('.village-bottom') as HTMLElement | null)?.getBoundingClientRect().height ?? 150;
     const top = 52 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0);
-    this.r.resize({ x: 0, y: top, w: vw, h: Math.max(220, vh - top - bottom + 30) }, window.devicePixelRatio || 1);
+    this.r.resize({ x: 0, y: top, w: vw, h: Math.max(220, vh - top - bottom + 30) }, window.devicePixelRatio || 1, { w: vw, h: vh });
     this.layoutLabels();
   }
 

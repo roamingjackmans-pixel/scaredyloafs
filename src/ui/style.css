@@ -603,7 +603,16 @@ canvas.pic.lg {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 90%, transparent) 25%, var(--bg));
+}
+/* the village picture runs behind the bottom buttons: the goals get a soft backing so they stay easy to read */
+.village-bottom .goals {
+  align-self: flex-start;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  border-radius: 12px;
+  padding: 6px 10px;
+}
+.village-bottom .goals:empty {
+  display: none;
 }
 .goals {
   font-size: 0.85rem;
