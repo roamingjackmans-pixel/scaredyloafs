@@ -237,8 +237,9 @@ can be reread in the journal.
   them forever, so a harder level always asks for more scaring.
 - **Collar charms** (`src/data/charms.ts`, `src/core/charms.ts`): random loot with 1–3 good perks, each with a 30%
   chance of one downside (from any style, never touching its own perk's stat). Perks belong to a style (or Thrift)
-  and many name a species, so the loot shapes each player's best strategy. Ranks Scrap → Tin → Copper → Silver →
-  Gold → Starlight follow the level where the charm was found (and deep waves, star tiers). A Starlight charm whose
+  and many name a species, so the loot shapes each player's best strategy. Hidden ranks (no quality names are shown,
+  owner's request) follow the level where the charm was found (and deep waves, star tiers): charms from further
+  in have stronger perks. A Starlight charm whose
   perks suit your style adds 15–50% to how far a run gets (16–40% measured per style in the balance report).
 - **Drops:** about 2 for a 20-minute run up to 10 for a 4-hour one (game time, so speed doesn't matter), +1 for a
   clear. Keep or sell each on the run summary; anything left undecided is kept.
@@ -336,8 +337,8 @@ content locked behind difficulty, failure chances on upgrades, anything that dec
 
 ## 11. Balance and pacing (targets)
 
-- Time per level: L1 ≈ 30 min, L2 ≈ 1 h, L3 ≈ 2 h, then ×1.06 per level, ≈ 10 h by L30, flat after. First 18
-  levels ≈ 50 h plus star tiers.
+- Time per level (owner's choice after Workshop prices went ×5): L1 ≈ 30 min, L2 ≈ 1.5 h, L3 ≈ 3.6 h, then ×1.06
+  per level, flat at 18 h. First 18 levels ≈ 94 h plus star tiers.
 - Effective per-wave difficulty growth ~5%: a ×(1+x) power gain ≈ `ln(1+x)/ln 1.05` waves (+10% ≈ +2, ×2 ≈ +14).
 - Something affordable every 1–3 min early, every 5–15 min later; a new mechanic every 1–3 h early, 5–10 h later.
 - Every plateau is breakable by figuring something out (a combo, a better stack order, a different team, the right

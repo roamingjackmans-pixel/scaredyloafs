@@ -3,9 +3,14 @@
 import { audio } from '../audio/audio';
 import type { App } from '../app';
 import { CHEST_SIZE, PERK_STYLE_NAMES, RANKS, type PerkStyle } from '../data/charms';
+
+/** how strong a charm is, for sorting (no quality names are shown: owner's request) */
+function strength(c: Charm): number {
+  return RANKS[c.rank - 1]!.share * (c.perks.length - 0.4 * c.perks.filter((x) => x.bad).length);
+}
 import { SPECIES_BY_ID } from '../data/species';
 import { STYLES } from '../data/styles';
-import { charmMatches, charmScore, perkStyle, perkText, rankName, sellPrice, type Charm } from '../core/charms';
+import { charmMatches, charmScore, perkStyle, perkText, sellPrice, type Charm } from '../core/charms';
 import { charmSlots, isWorn, keepCharm, sellCharm, takeOffCharm, validTeam, wearCharm } from '../core/meta';
 import { fmt } from '../core/num';
 import { charmCanvas } from '../render/sprites/charms';
@@ -35,7 +40,6 @@ export function charmIcon(c: Charm, cls = ''): HTMLCanvasElement {
 /** one charm as a card: icon, name, rank, perks (good in green, bad in pink), whether it's worn */
 export function charmCard(app: App, c: Charm, actions: (HTMLElement | null)[] = []): HTMLElement {
   const worn = isWorn(app.profile, c.id);
-  const rankColor = RANKS[c.rank - 1]!.metal[2];
   return h(
     'div',
     { class: 'card', style: 'display:flex;gap:10px;align-items:flex-start;margin-bottom:8px' },
@@ -43,7 +47,7 @@ export function charmCard(app: App, c: Charm, actions: (HTMLElement | null)[] = 
     h(
       'div',
       { class: 'grow' },
-      h('h4', null, c.fav ? '★ ' : '', c.name, ' ', tip(h('span', { class: 'tag', style: `color:${rankColor}` }, rankName(c.rank)), 'rank'), ' ', tip(h('span', { class: 'tag' }, PERK_STYLE_NAMES[c.style]), 'charmStyle')),
+      h('h4', null, c.fav ? '★ ' : '', c.name, ' ', tip(h('span', { class: 'tag' }, PERK_STYLE_NAMES[c.style]), 'charmStyle')),
       h(
         'ul',
         { style: 'margin:4px 0 0;padding-left:16px;font-size:.84rem;line-height:1.35' },
@@ -74,7 +78,7 @@ export function chestPanel(app: App, opts: { pick?: { slot: number }; onChange?:
     const team = validTeam(p);
     let list = p.charms.chest.filter((c) => (style === 'all' ? true : style === 'worn' ? isWorn(p, c.id) : c.style === style || c.perks.some((x) => perkStyle(x.p) === style)));
     if (query.trim()) list = list.filter((c) => charmMatches(c, query));
-    if (sort === 'rank') list = [...list].sort((a, b) => b.rank - a.rank || b.perks.length - a.perks.length);
+    if (sort === 'rank') list = [...list].sort((a, b) => strength(b) - strength(a));
     else if (sort === 'team') list = [...list].sort((a, b) => charmScore(b, team) - charmScore(a, team));
     else list = [...list].sort((a, b) => b.id - a.id);
     const cards = list.slice(0, shown).map((c) => {
@@ -124,7 +128,7 @@ export function chestPanel(app: App, opts: { pick?: { slot: number }; onChange?:
       h('div', { class: 'panel-head' }, h('h2', null, opts.pick ? `Charm for slot ${opts.pick.slot + 1}` : 'Charm Chest'), tip(h('span', { class: 'chip' }, `${p.charms.chest.length} / ${CHEST_SIZE}`), 'chest'), btn(icon('close'), () => close(), 'ghost', { 'aria-label': 'Close' })),
       search,
       h('div', { class: 'tabs', style: 'margin-top:6px' }, chip('all', 'All'), chip('worn', 'Worn'), STYLE_FILTERS.map((f) => chip(f.id, f.label))),
-      h('div', { class: 'row', style: 'margin-bottom:6px' }, h('span', { class: 'muted', style: 'font-size:.85rem' }, `${list.length} charm${list.length === 1 ? '' : 's'} · sort:`), (['new', 'rank', 'team'] as const).map((k) => btn({ new: 'Newest', rank: 'Best rank', team: 'Best for my team' }[k], () => {
+      h('div', { class: 'row', style: 'margin-bottom:6px' }, h('span', { class: 'muted', style: 'font-size:.85rem' }, `${list.length} charm${list.length === 1 ? '' : 's'} · sort:`), (['new', 'rank', 'team'] as const).map((k) => btn({ new: 'Newest', rank: 'Strongest', team: 'Best for my team' }[k], () => {
         sort = k;
         draw();
       }, sort === k ? 'mint' : 'ghost', { style: 'min-height:34px;font-size:.8rem;padding:2px 8px' }))),
@@ -150,7 +154,7 @@ function swapPicker(app: App, c: Charm, done: () => void): void {
     { class: 'list' },
     p.charms.worn.map((id, slot) => {
       const w = byId.get(id);
-      return btn(h('span', { class: 'row' }, w ? charmIcon(w, 'sm') : null, w ? `${w.name} (${rankName(w.rank)})` : 'Empty'), () => {
+      return btn(h('span', { class: 'row' }, w ? charmIcon(w, 'sm') : null, w ? w.name : 'Empty'), () => {
         wearCharm(p, c.id, slot);
         audio.play('merge', 2);
         close();
@@ -179,7 +183,7 @@ export function charmsPanel(app: App, onChange: () => void): () => void {
         } });
       };
       return c
-        ? h('div', { class: 'item' }, charmIcon(c), h('div', { class: 'grow' }, h('h4', null, c.name, ' ', tip(h('span', { class: 'tag', style: `color:${RANKS[c.rank - 1]!.metal[2]}` }, rankName(c.rank)), 'rank')), h('p', null, c.perks.map((cp) => perkText(cp)).join(' · '))), h('div', { class: 'stack', style: 'gap:4px' }, btn('Swap', pick, '', { style: 'min-height:40px' }), btn('Take off', () => {
+        ? h('div', { class: 'item' }, charmIcon(c), h('div', { class: 'grow' }, h('h4', null, c.name), h('p', null, c.perks.map((cp) => perkText(cp)).join(' · '))), h('div', { class: 'stack', style: 'gap:4px' }, btn('Swap', pick, '', { style: 'min-height:40px' }), btn('Take off', () => {
             takeOffCharm(p, c.id);
             onChange();
             draw();

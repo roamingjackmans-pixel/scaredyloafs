@@ -66,7 +66,7 @@ it('balance report', () => {
   lines.push('| --- | --- | --- | --- | --- |');
   for (const r of results) lines.push(`| ${r.skill} | ${r.levels.filter((l) => l.waves.includes(100) || l.runs < 90).length} / ${LEVELS.length} | ${r.totalHours.toFixed(1)} | ${r.runs.length} | ${r.combos} |`);
   lines.push('');
-  lines.push('Targets (docs/DESIGN.md §11): level 1 ≈ 0.5 h, level 2 ≈ 1 h, level 3 ≈ 2 h, then 6% longer each level; the first 18 levels ≈ 50 h for a steady player.');
+  lines.push('Targets (docs/DESIGN.md §11): level 1 ≈ 0.5 h, level 2 ≈ 1.5 h, level 3 ≈ 3.6 h, then 6% longer each level; the first 18 levels ≈ 94 h for a steady player.');
   lines.push('');
   lines.push('## Waves bought by power');
   lines.push('');

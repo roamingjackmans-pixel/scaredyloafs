@@ -341,3 +341,23 @@ test('the tutorials can be replayed from Settings', async ({ page }) => {
   await page.getByRole('button', { name: 'Replay the field tutorial' }).click();
   await expect(page.getByText(/tutorial starts again/)).toBeVisible();
 });
+
+test('start over from Settings > Saves, asked twice, keeping the old save to bring back', async ({ page }) => {
+  await startFirstRun(page);
+  await page.evaluate(() => {
+    const sl = (window as unknown as { __sl: SL }).__sl;
+    (sl.app.profile as unknown as { totals: { runs: number }; acorns: number }).totals.runs = 4;
+    sl.app.profile.acorns = 999;
+  });
+  await page.getByRole('button', { name: /Menu/ }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('tab', { name: 'Saves' }).click();
+  await page.getByRole('button', { name: 'Start over…' }).click();
+  await page.getByRole('button', { name: 'Yes, start over from the beginning' }).click();
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+  const after = await page.evaluate(() => {
+    const p = (window as unknown as { __sl: SL }).__sl.app.profile as unknown as { totals: { runs: number }; acorns: number; run: unknown };
+    return { runs: p.totals.runs, acorns: p.acorns, run: p.run, kept: !!localStorage.getItem('scaredyloafs.beforeReset') };
+  });
+  expect(after).toEqual({ runs: 0, acorns: 0, run: null, kept: true });
+});

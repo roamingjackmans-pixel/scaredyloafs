@@ -25,7 +25,8 @@ import {
   unlockedSpecies, validTeam, xpForLevel,
 } from '../core/meta';
 import { fmt, fmtMult, fmtTime } from '../core/num';
-import { defaultSettings, type Profile } from '../core/profile';
+import { defaultProfile, defaultSettings, type Profile } from '../core/profile';
+import { unwrap, wrap } from '../core/save';
 import { critterPortrait } from '../render/sprites/critters';
 import { bigOnePortrait, predatorPortrait } from '../render/sprites/predators';
 import { critterPic, pic, typeTag } from './common';
@@ -681,6 +682,7 @@ export function settingsPanel(app: App, after?: () => void, startTab = 0): Close
         input,
         h('div', { class: 'row' }, btn('Load pasted save', () => load(input.value), 'primary'), btn('Load from a file', () => file.click()), file),
         app.saves.unreadableKeys().length ? h('p', { class: 'muted' }, `A save that couldn't be read was kept safe (${app.saves.unreadableKeys().length}).`) : null,
+        startOver(app, close, redraw),
         h('h3', null, 'About'),
         h('p', { class: 'muted' }, `Scaredy Loafs ${typeof __GAME_VERSION__ === 'string' ? __GAME_VERSION__ : ''}. All art, music and sound are made in code for this game. No ads, no purchases, nothing to log in to.`),
         btn('Reset settings to defaults', () => {
@@ -876,3 +878,95 @@ export function brushCritter(app: App, id: string): void {
 
 export type { Profile };
 void SCENES;
+
+// ---------------------------------------------------------------------------------------------------- start over
+
+/** the save from before the last "start over", kept apart from the rolling backups so it can always come back */
+const BEFORE_RESET = 'scaredyloafs.beforeReset';
+
+function beforeReset(): { profile: Profile; saved: number } | null {
+  try {
+    return unwrap(localStorage.getItem(BEFORE_RESET));
+  } catch {
+    return null;
+  }
+}
+
+/** Settings → Saves: start the whole game again (asked twice; the old save is kept and can be brought back) */
+function startOver(app: App, close: Close, redraw: () => void): HTMLElement {
+  const p = app.profile;
+  const kept = beforeReset();
+  let armed = false;
+  const box = h('div');
+  const draw = (): void => {
+    clear(box);
+    put(box,
+      h('h3', null, 'Start over'),
+      h('p', null, 'Play the whole game again from the very beginning: every place, critter, upgrade, charm and building goes back to the start. Your settings stay as they are.'),
+      h('p', { class: 'muted' }, app.sync?.signedIn ? 'Your current save is kept on this device so you can bring it back here. You\'re signed in, so the save in your account starts over too.' : 'Your current save is kept on this device so you can bring it back here.'),
+      armed
+        ? h(
+            'div',
+            { class: 'row' },
+            btn('Yes, start over from the beginning', () => {
+              try {
+                localStorage.setItem(BEFORE_RESET, wrap(p));
+              } catch {
+                /* the rolling backup below still has it */
+              }
+              app.saves.backupNow(p);
+              // a run on screen belongs to the old save: it must not write itself into the new one
+              const sc = app.screen as { discard?: () => void } | null;
+              sc?.discard?.();
+              const fresh = defaultProfile(Date.now());
+              fresh.settings = p.settings;
+              fresh.seen.persistAsked = p.seen.persistAsked;
+              fresh.seen.installNote = p.seen.installNote;
+              app.profile = fresh;
+              app.applySettings();
+              app.saveNow();
+              close();
+              app.layers.closeAll();
+              nav.title();
+              app.layers.toast('A fresh start. Your old save is kept in Settings → Saves if you want it back.', 'combo', 4);
+            }, 'primary'),
+            btn('No, keep playing', () => {
+              armed = false;
+              draw();
+            }),
+          )
+        : btn('Start over…', () => {
+            armed = true;
+            draw();
+          }, 'ghost'),
+      kept
+        ? h(
+            'div',
+            { style: 'margin-top:8px' },
+            h('p', { class: 'muted' }, `The save from before you last started over is kept (${new Date(kept.saved).toLocaleString()}, ${kept.profile.totals.runs} runs).`),
+            btn('Bring that save back', () => {
+              app.saves.backupNow(app.profile);
+              const sc = app.screen as { discard?: () => void } | null;
+              sc?.discard?.();
+              app.profile = kept.profile;
+              // its own timestamp moves on, so it counts as the newest save everywhere
+              app.applySettings();
+              app.saveNow();
+              try {
+                localStorage.removeItem(BEFORE_RESET);
+              } catch {
+                /* fine */
+              }
+              close();
+              app.layers.closeAll();
+              nav.title();
+              app.layers.toast('Your earlier save is back. The fresh one was kept as a backup.', 'combo', 4);
+            }),
+          )
+        : null,
+    );
+  };
+  draw();
+  void redraw;
+  return box;
+}

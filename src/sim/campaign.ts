@@ -270,9 +270,13 @@ export function playLevel(p: Profile, bot: BotConfig, clock: { now: number; seed
   return log;
 }
 
-/** the pacing targets: L1 0.5 h, L2 1 h, L3 2 h, then 6% longer each level, flat at 10 h */
+/**
+ * The pacing targets (owner's choice, 2026-11-27, after Workshop prices went ×5): L1 0.5 h (a gentle start), L2 1.5 h,
+ * then L3 3.6 h and 6% longer each level (×1.8 the first release's pace), flat at 18 h: about 94 h for 18 levels.
+ * scripts/calibrate-par.mjs repeats this formula.
+ */
 export function targetHours(i: number): number {
   if (i === 0) return 0.5;
-  if (i === 1) return 1;
-  return Math.min(10, 2 * Math.pow(1.06, i - 2));
+  if (i === 1) return 1.5;
+  return Math.min(18, 3.6 * Math.pow(1.06, i - 2));
 }

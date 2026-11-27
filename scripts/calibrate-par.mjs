@@ -10,12 +10,13 @@ const FROM = Number(process.argv[2] ?? 0);
 const TO = Number(process.argv[3] ?? 18);
 const TRIALS = Number(process.env.TRIALS ?? Math.min(20, Math.max(4, availableParallelism() - 4)));
 const SPREAD = Number(process.env.SPREAD ?? 1.6);
-const MAXRUNS = Number(process.env.MAXRUNS ?? 24);
+const MAXRUNS = Number(process.env.MAXRUNS ?? 60);
 const dir = `${process.env.TEMP ?? '/tmp'}/slcal`;
 mkdirSync(dir, { recursive: true });
 const CURVE = 'src/data/curve.ts';
 
-const target = (i) => (i === 0 ? 0.5 : i === 1 ? 1 : Math.min(10, 2 * Math.pow(1.06, i - 2)));
+// the same pacing targets as targetHours() in src/sim/campaign.ts
+const target = (i) => (i === 0 ? 0.5 : i === 1 ? 1.5 : Math.min(18, 3.6 * Math.pow(1.06, i - 2)));
 const readCurve = () => Object.fromEntries([...readFileSync(CURVE, 'utf8').matchAll(/^ {2}(l\d+): ([\d.]+),/gm)].map((m) => [m[1], Number(m[2])]));
 function writeCurve(tune) {
   const src = readFileSync(CURVE, 'utf8');

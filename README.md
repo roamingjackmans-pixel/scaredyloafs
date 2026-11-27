@@ -15,7 +15,7 @@ moves between your PC and phone; the save on the device always comes first and s
 - **Merging, calls and invites, treats every 5 waves, a Big Friend once per run, stampede chains.**
 - **Five playstyles:** Sticky Trap (slow them down), Flurry (super-fast acts), Bulwark (hard to get past), Long
   Shadows and Cuddle Stampede, each built from four kinds of critter and kept within about 20% of each other.
-- **Collar charms:** random loot from every run (more for longer runs), Scrap to Starlight, up to three perks that
+- **Collar charms:** random loot from every run (more for longer runs, stronger further in), up to three perks that
   each suit a playstyle, sometimes with a downside. Keep or sell them on the run summary; your team wears four at
   once; search a chest of up to 1000 ("defense", "quokka attacks faster").
 - **Picnic Plates:** the Pantry's card game. Serve snack cards for combos with critter pals; tickets from runs.

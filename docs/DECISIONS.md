@@ -24,7 +24,8 @@ Choices the build prompt left open, in order, with the reason. Newest last.
 - **D8 Warm-up.** Every level's first 16 waves start at 10% nerve and rise to full, so no run collapses in its opening
   minute (early tests either died at wave 5 or ran forever).
 - **D9 Level difficulty is calibrated, not hand-set.** `src/data/curve.ts` holds a nerve factor per level, found by
-  the simulator so the steady bot hits the pacing targets (0.5 h, 1 h, 2 h, then +6% a level; ≈51 h for 18 levels).
+  the simulator so the steady bot hits the pacing targets (0.5 h, 1.5 h, 3.6 h, then +6% a level; ≈94 h for 18
+  levels since Workshop prices went ×5; it was ≈51 h at release).
 - **D10 Acorns follow the difficulty curve** (`acornGrowth` per curve position, ~1.056 vs nerve 1.065), and Workshop
   power tracks compound (×1.08 a level at ×1.13 cost) with a small ×1.1 bump every 25 levels. Additive tracks could
   never keep up with exponential nerve; doubling bumps ran away.
