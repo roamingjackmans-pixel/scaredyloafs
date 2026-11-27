@@ -230,9 +230,9 @@ export function drawText(ctx: CanvasRenderingContext2D, s: string, x: number, y:
  * neighbour (pixelated) from the next whole scale up.
  */
 export function fitScale(box: { w: number; h: number }, dpr: number, W: number, H: number): { s: number; cssW: number; cssH: number } {
+  // always fill the space (full width on a phone, owner's request): draw at the next whole scale up and let the
+  // browser scale it down to fit, pixelated, so it stays crisp
   const fit = Math.min((box.w * dpr) / W, (box.h * dpr) / H);
-  const whole = Math.max(1, Math.floor(fit));
-  if (fit / whole <= 1.18 || fit < 1) return { s: whole, cssW: (W * whole) / dpr, cssH: (H * whole) / dpr };
-  const s = Math.max(1, Math.ceil(fit));
+  const s = Math.max(1, Math.ceil(fit - 0.001));
   return { s, cssW: (W * fit) / dpr, cssH: (H * fit) / dpr };
 }

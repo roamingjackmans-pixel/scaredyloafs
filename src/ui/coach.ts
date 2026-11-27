@@ -79,13 +79,20 @@ export class Coach {
   private follow(): void {
     const c = this.card;
     if (!c || !this.el) return;
-    const r = this.el.getBoundingClientRect();
-    document.documentElement.style.setProperty('--coach-h', `${Math.ceil(r.bottom + 8)}px`);
     const want = c.ring ? [c.ring()].flat().filter((x): x is Element => !!x) : [];
     for (const old of this.ringed) if (!want.includes(old)) old.classList.remove('coach-ring');
     for (const w of want) w.classList.add('coach-ring');
     this.ringed = want;
     const p = c.paw?.() ?? null;
+    // never cover what the card is pointing at: with no sheet open, a target in the top half sends the card to the
+    // bottom of the screen (sheets come up from the bottom, so with one open the card stays on top)
+    const vh = window.visualViewport?.height ?? window.innerHeight;
+    const targetY = p ? p.y0 : want[0] ? (want[0].getBoundingClientRect().top + want[0].getBoundingClientRect().bottom) / 2 : null;
+    const low = !document.querySelector('.sheet') && targetY !== null && targetY < vh * 0.5;
+    this.el.classList.toggle('low', low);
+    const r = this.el.getBoundingClientRect();
+    if (low) document.documentElement.style.removeProperty('--coach-h');
+    else document.documentElement.style.setProperty('--coach-h', `${Math.ceil(r.bottom + 8)}px`);
     if (!p) {
       this.pawEl?.remove();
       this.pawEl = null;

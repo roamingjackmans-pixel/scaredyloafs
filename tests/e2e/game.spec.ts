@@ -266,7 +266,8 @@ test('the village introduces one new building after each run', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Acorns and pebbles' })).toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText(/A new building went up: the Workshop/)).toBeVisible();
-  await tapLot(page, 1, 2);
+  // a real tap on the ringed name tag works: the card has moved out of its way
+  await page.locator('.bld-label', { hasText: 'Workshop' }).click();
   await expect(page.getByRole('heading', { name: 'Workshop', exact: true })).toBeVisible();
   await expect(page.getByText(/Upgrades that last forever/)).toBeVisible();
   // only the Workshop is up after one run

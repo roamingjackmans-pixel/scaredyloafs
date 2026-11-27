@@ -619,13 +619,23 @@ canvas.pic.lg {
 .bld-label {
   position: absolute;
   transform: translate(-50%, 0);
+  font: inherit;
   font-size: 0.72rem;
   font-weight: 800;
+  color: var(--ink);
+  border: 0;
   background: color-mix(in srgb, var(--panel) 85%, transparent);
   border-radius: 999px;
   padding: 1px 7px;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
   white-space: nowrap;
+}
+/* a finger-sized tap area around the small name tag */
+.bld-label::before {
+  content: '';
+  position: absolute;
+  inset: -14px -6px;
 }
 .bld-label .dot {
   display: inline-block;
@@ -1161,4 +1171,9 @@ html.reduce .pcard.on {
   min-height: 44px;
   display: flex;
   align-items: center;
+}
+/* the coach card moves to the bottom when what it points at is near the top */
+.coach.low {
+  top: auto;
+  bottom: calc(var(--safe-b) + 12px);
 }

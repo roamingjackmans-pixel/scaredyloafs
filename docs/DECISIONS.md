@@ -44,8 +44,8 @@ Choices the build prompt left open, in order, with the reason. Newest last.
   link past the second, 200 per wave, 5,000 for the Big One. A flash run never reads or writes the player's save.
 - **D18 Text** uses the system's rounded UI font (readable, scalable, offline); the pixel font is only for small
   numbers on the field.
-- **D19 Field scaling**: whole device pixels per art pixel when that fills the screen well; on low-density screens
-  the field fills the space with nearest-neighbour upscaling instead of shrinking to a stamp.
+- **D19 Field scaling**: the field and the village always fill the space they have (full width on a phone, owner's
+  request), drawn at the next whole scale and shown pixelated, rather than keeping whole device pixels with margins.
 - **D20 Town styles** (owner's request, 2026-11-27): the village is drawn in more detail (outlines, shadows, props,
   fountain, lamps, bunting), and a Town Style shop sells ground, path, roof, wall, time-of-day and "in the air" looks
   for pebbles, switchable any time. The pantry (village and field) is dark planks on stone with a striped awning so

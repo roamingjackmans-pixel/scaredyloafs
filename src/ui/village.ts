@@ -12,7 +12,7 @@ import { settlePending, canBuy, frontier, isCleared, leaderName, levelRec, nearG
 import { tip } from './tips';
 import { TownTour } from './tutorial';
 import { fmt } from '../core/num';
-import { BUILT_AFTER, canPlace, freeLot, isBuilt, isFountain, lotAt, LOTS, VillageRenderer } from '../render/village';
+import { BUILT_AFTER, canPlace, freeLot, isBuilt, isFountain, lotAt, LOTS, VillageRenderer, type Lot } from '../render/village';
 import { btn, h, icon } from './dom';
 import { nav } from './nav';
 import { charmsPanel } from './charms';
@@ -167,7 +167,8 @@ export class VillageScreen implements Screen {
     this.labels.replaceChildren(
       ...LOTS.filter((l) => isBuilt(p, l.kind)).map((l) => {
         const c = this.r.toClient(l.x + 1, l.y + 2.05);
-        return h('div', { class: 'bld-label', style: `left:${c.x}px;top:${c.y}px` }, l.label, dots[l.kind] ? h('span', { class: 'dot', 'aria-label': 'something new' }) : null);
+        // a building's name tag opens it too (it's what the eye goes to, and what the tour rings)
+        return h('button', { class: 'bld-label', type: 'button', style: `left:${c.x}px;top:${c.y}px`, on: { click: () => this.openLot(l) } }, l.label, dots[l.kind] ? h('span', { class: 'dot', 'aria-label': 'something new' }) : null);
       }),
     );
   }
@@ -209,16 +210,7 @@ export class VillageScreen implements Screen {
       return;
     }
     if (lot) {
-      audio.play('tap');
-      const ch = (): void => this.refresh();
-      if (lot.kind === 'workshop') workshopPanel(this.app, ch);
-      else if (lot.kind === 'school') schoolPanel(this.app, ch);
-      else if (lot.kind === 'nursery') nurseryPanel(this.app, ch);
-      else if (lot.kind === 'lookout') lookoutPanel(this.app);
-      else if (lot.kind === 'pantry') pantryPanel(this.app, ch);
-      else if (lot.kind === 'garden') gardenPanel(this.app, ch);
-      else if (lot.kind === 'chest') charmsPanel(this.app, ch);
-      this.tour.opened(lot.kind);
+      this.openLot(lot);
       return;
     }
     if (isFountain(Math.floor(t.x), Math.floor(t.y))) {
@@ -258,6 +250,21 @@ export class VillageScreen implements Screen {
         { modalBack: true },
       );
     }
+  }
+
+  /** open a building */
+  private openLot(lot: Lot): void {
+    if (!isBuilt(this.app.profile, lot.kind)) return;
+    audio.play('tap');
+    const ch = (): void => this.refresh();
+    if (lot.kind === 'workshop') workshopPanel(this.app, ch);
+    else if (lot.kind === 'school') schoolPanel(this.app, ch);
+    else if (lot.kind === 'nursery') nurseryPanel(this.app, ch);
+    else if (lot.kind === 'lookout') lookoutPanel(this.app);
+    else if (lot.kind === 'pantry') pantryPanel(this.app, ch);
+    else if (lot.kind === 'garden') gardenPanel(this.app, ch);
+    else if (lot.kind === 'chest') charmsPanel(this.app, ch);
+    this.tour.opened(lot.kind);
   }
 
   private openDecor(): void {
