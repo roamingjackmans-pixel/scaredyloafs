@@ -10,7 +10,7 @@ import { RESEARCH } from '../data/research';
 import { WORKSHOP } from '../data/workshop';
 import { canBuy, frontier, isCleared, leaderName, levelRec, nearGoals, researchAvailable, researchCost, researchSlots } from '../core/meta';
 import { fmt } from '../core/num';
-import { canPlace, freeLot, lotAt, LOTS, VillageRenderer } from '../render/village';
+import { canPlace, freeLot, isFountain, lotAt, LOTS, VillageRenderer } from '../render/village';
 import { btn, h, icon } from './dom';
 import { nav } from './nav';
 import { brushCritter, decorPanel, gardenPanel, journalPanel, levelsPanel, lookoutPanel, nurseryPanel, pantryPanel, schoolPanel, settingsPanel, workshopPanel } from './panels';
@@ -45,7 +45,7 @@ export class VillageScreen implements Screen {
       'div',
       { class: 'village-ui' },
       this.labels,
-      h('div', { class: 'village-top' }, this.chips, h('div', { class: 'grow' }), btn(icon('book'), () => journalPanel(app), '', { 'aria-label': 'Field Journal', title: 'Field Journal' }), btn(icon('home'), () => this.openDecor(), '', { 'aria-label': 'Decorate', title: 'Decorate' }), btn(icon('gear'), () => settingsPanel(app, () => this.refresh()), '', { 'aria-label': 'Settings', title: 'Settings' })),
+      h('div', { class: 'village-top' }, this.chips, h('div', { class: 'grow' }), btn(icon('book'), () => journalPanel(app), '', { 'aria-label': 'Field Journal', title: 'Field Journal' }), btn(icon('home'), () => this.openDecor(), '', { 'aria-label': 'Decorate', title: 'Decorate' }), btn('Style', () => decorPanel(app, (id) => this.startPlacing(id), () => this.refresh(), 2), '', { 'aria-label': 'Town style', title: 'Town style' }), btn(icon('gear'), () => settingsPanel(app, () => this.refresh()), '', { 'aria-label': 'Settings', title: 'Settings' })),
       h('div', { class: 'village-bottom' }, this.placeBar, this.chatterEl, this.goalsEl, h('div', { class: 'row' }, this.playBtn, btn('Places & team', () => this.choose(), 'big'))),
     );
     this.canvas.addEventListener('click', (e) => this.tap(e.clientX, e.clientY));
@@ -161,6 +161,11 @@ export class VillageScreen implements Screen {
       else if (lot.kind === 'lookout') lookoutPanel(this.app);
       else if (lot.kind === 'pantry') pantryPanel(this.app, ch);
       else if (lot.kind === 'garden') gardenPanel(this.app, ch);
+      return;
+    }
+    if (isFountain(Math.floor(t.x), Math.floor(t.y))) {
+      audio.play('boop');
+      this.app.layers.toast('The village fountain. Someone has thrown a button in it for luck.', '', 2.5);
       return;
     }
     const w = this.r.walkerAt(t.x, t.y);

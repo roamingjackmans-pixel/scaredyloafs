@@ -3,12 +3,12 @@
 import { B } from '../data/balance';
 import { BIG_ONE_BY_ID } from '../data/bigones';
 import { DECOR_BY_ID } from '../data/decor';
-import { REGION_BY_ID } from '../data/levels';
 import type { Profile } from '../core/profile';
 import { fitScale, makeCanvas, noise } from './pixel';
 import { critterCanvas, type Pose } from './sprites/critters';
 import { bigOneCanvas } from './sprites/predators';
-import { building, decor, gardenPlants, grassTile, tree, type BuildingKind } from './sprites/world';
+import { decor, gardenPlants, type BuildingKind } from './sprites/world';
+import { bunting, fountain, lampPost, laneTile, signpost, townBuilding, townLook, townTree, type Kind, type TownLook } from './sprites/town';
 
 const T = B.tile;
 const W = B.cols * T;
@@ -54,6 +54,19 @@ export function isLane(x: number, y: number): boolean {
   return LANE[y]?.[x] === '#';
 }
 
+/** the plaza fountain (fixed, in the middle of the village green) */
+export const FOUNTAIN = { x: 5, y: 8, w: 2, h: 1 };
+export function isFountain(x: number, y: number): boolean {
+  return x >= FOUNTAIN.x && x < FOUNTAIN.x + FOUNTAIN.w && y >= FOUNTAIN.y && y < FOUNTAIN.y + FOUNTAIN.h;
+}
+const LAMPS: [number, number][] = [
+  [4, 4.95],
+  [8, 4.95],
+  [2, 10.9],
+  [10, 10.9],
+  [5, 14.9],
+];
+
 export function lotAt(x: number, y: number): Lot | null {
   for (const l of LOTS) if (x >= l.x && x < l.x + 2 && y >= l.y && y < l.y + 2) return l;
   return null;
@@ -66,6 +79,7 @@ export function canPlace(p: Profile, x: number, y: number, w: number, h: number,
     for (let i = 0; i < w; i++) {
       if (lotAt(x + i, y + j)) return false;
       if (isLane(x + i, y + j)) return false;
+      if (isFountain(x + i, y + j)) return false;
     }
   for (const d of p.decor.placed) {
     if (d.uid === ignore) continue;
@@ -168,33 +182,72 @@ export class VillageRenderer {
     }
   }
 
+  look: TownLook = townLook({});
+
   private background(p: Profile): HTMLCanvasElement {
-    const key = JSON.stringify([p.decor.placed, LOTS.map((l) => tierOf(p, l.kind)), p.garden.plots.map((x) => x.stage), p.bigOnes.length]);
+    const key = JSON.stringify([p.decor.placed, LOTS.map((l) => tierOf(p, l.kind)), p.garden.plots.map((x) => x.stage), p.bigOnes.length, p.town?.sel]);
     if (this.bg && key === this.bgKey) return this.bg;
     this.bgKey = key;
+    const look = (this.look = townLook(p.town?.sel ?? {}));
     const cv = makeCanvas(W, H);
     const ctx = cv.getContext('2d')!;
-    const pal = REGION_BY_ID.meadow!.palette;
+    const px = (x: number, y: number, c: string, w = 1, h = 1): void => {
+      ctx.fillStyle = c;
+      ctx.fillRect(Math.round(x), Math.round(y), w, h);
+    };
+    // the ground, with tufts and tiny flowers
     for (let y = 0; y < B.rows; y++)
       for (let x = 0; x < B.cols; x++) {
-        grassTile(ctx, x * T, y * T, pal, 5, false);
-        if (isLane(x, y)) {
-          ctx.fillStyle = pal.path;
-          ctx.fillRect(x * T, y * T, T, T);
-          for (let k = 0; k < 6; k++) {
-            ctx.fillStyle = pal.pathDark;
-            ctx.fillRect(x * T + Math.floor(noise(x, y, k) * 15), y * T + Math.floor(noise(x, y, k + 9) * 15), 1, 1);
+        px(x * T, y * T, look.grass, T, T);
+        for (let j = 0; j < T; j++)
+          for (let i = 0; i < T; i++) {
+            const n = noise(x * T + i, y * T + j, 5);
+            if (n < 0.06) px(x * T + i, y * T + j, look.grass2);
+            else if (n > 0.965) px(x * T + i, y * T + j, look.grassDark);
+          }
+        const n = noise(x, y, 31);
+        if (n < 0.35) {
+          const fx = x * T + 2 + Math.floor(noise(x, y, 32) * 12);
+          const fy = y * T + 3 + Math.floor(noise(x, y, 33) * 11);
+          if (n < 0.15) {
+            px(fx, fy, look.grassDark);
+            px(fx + 2, fy, look.grassDark);
+            px(fx + 1, fy - 1, look.grassDark);
+          } else {
+            px(fx, fy + 1, look.grassDark);
+            px(fx, fy, look.flowers[Math.floor(n * 40) % look.flowers.length]!);
           }
         }
       }
-    // the forest edge at the top
-    for (let x = 0; x < B.cols; x++) if (!isLane(x, 0)) tree(ctx, x * T, -6, pal, 'meadow', x * 3);
+    for (let y = 0; y < B.rows; y++) for (let x = 0; x < B.cols; x++) if (isLane(x, y)) laneTile(ctx, x * T, y * T, x, y, look, isLane);
+    // flowers along the lane
+    for (let y = 1; y < B.rows - 1; y++)
+      for (let x = 0; x < B.cols; x++) {
+        if (isLane(x, y) || lotAt(x, y) || isFountain(x, y)) continue;
+        const near = isLane(x + 1, y) || isLane(x - 1, y) || isLane(x, y + 1) || isLane(x, y - 1);
+        if (!near || noise(x, y, 77) > 0.55) continue;
+        for (let k = 0; k < 3; k++) {
+          const fx = x * T + 2 + Math.floor(noise(x, y, k + 80) * 12);
+          const fy = y * T + 3 + Math.floor(noise(x, y, k + 90) * 11);
+          px(fx, fy + 1, look.grassDark, 1, 2);
+          px(fx, fy, look.flowers[(x + y + k) % look.flowers.length]!);
+        }
+      }
+    // the forest edge at the top: two rows of trees
+    for (let x = 0; x < B.cols; x++) if (!isLane(x, 0)) townTree(ctx, x * T, -9, look, x * 3);
+    for (let x = 0; x < B.cols; x += 2) if (!isLane(x, 0) && !isLane(x + 1, 0)) townTree(ctx, x * T + 8, -2, look, x * 7 + 1);
+    signpost(ctx, 7 * T + 4, 2 * T - 1);
     // the village fence at the bottom
-    ctx.fillStyle = '#c9b89a';
-    for (let x = 0; x < W; x += 5) ctx.fillRect(x, H - 10, 2, 8);
-    ctx.fillRect(0, H - 7, W, 1);
+    for (let x = 0; x < W; x += 5) {
+      px(x, H - 11, '#f3ead8', 2, 9);
+      px(x, H - 11, '#d9cbb4', 2, 1);
+    }
+    px(0, H - 7, '#d9cbb4', W, 1);
+    // the plaza fountain and the bunting over the lane
+    fountain(ctx, (FOUNTAIN.x + 1) * T, FOUNTAIN.y * T + 8, look);
+    bunting(ctx, 3 * T + 4, 9 * T - 4, 4 * T + 2, ['#f07a8a', '#8fd3c8', '#f6d55c', '#b49ae6']);
     for (const l of LOTS) {
-      building(ctx, l.kind, l.x * T, l.y * T, tierOf(p, l.kind));
+      townBuilding(ctx, l.kind as Kind, l.x * T, l.y * T, tierOf(p, l.kind), look);
       if (l.kind === 'garden') gardenPlants(ctx, l.x * T, l.y * T, p.garden.plots);
     }
     const placed = [...p.decor.placed].sort((a, b) => a.y - b.y);
@@ -202,8 +255,82 @@ export class VillageRenderer {
       const def = DECOR_BY_ID[d.id];
       if (def) decor(ctx, def.art, d.x * T, d.y * T, def.w, def.h, def.colors);
     }
+    for (const [lx, ly] of LAMPS) lampPost(ctx, lx * T, ly * T, look.lit);
     this.bg = cv;
     return cv;
+  }
+
+  private parts: { x: number; y: number; vx: number; vy: number; life: number; max: number; c: string; k: string }[] = [];
+
+  /** fountain sparkle, chimney smoke, what's in the air, and the time of day */
+  private overlays(ctx: CanvasRenderingContext2D, dt: number, reduce: boolean, p: Profile): void {
+    const look = this.look;
+    const t = this.time;
+    const pm = p.settings.particles;
+    if (!reduce) {
+      const fx = (FOUNTAIN.x + 1) * T;
+      const fy = FOUNTAIN.y * T + 2;
+      ctx.fillStyle = look.snowy ? '#ffffff' : '#cfe8f5';
+      const k = Math.floor(t * 6) % 4;
+      ctx.fillRect(fx - 1 + (k % 2), fy - 2 + Math.floor(k / 2), 1, 2);
+      ctx.fillRect(fx - 4 + k, fy + 9, 2, 1);
+      if (Math.random() < dt * 2 * pm) this.parts.push({ x: LOTS[0]!.x * T + 23.5, y: LOTS[0]!.y * T, vx: 2, vy: -7, life: 0, max: 2.2, c: '#d8d2c6', k: 'smoke' });
+      if (look.extra && Math.random() < dt * (look.extra === 'butterflies' ? 0.6 : look.extra === 'fireflies' ? 1.5 : 3) * pm) {
+        const c = look.extraColors[Math.floor(Math.random() * look.extraColors.length)]!;
+        if (look.extra === 'butterflies' || look.extra === 'fireflies') this.parts.push({ x: Math.random() * W, y: 40 + Math.random() * (H - 70), vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 4, life: 0, max: 6, c, k: look.extra });
+        else this.parts.push({ x: Math.random() * W * 1.2 - 20, y: -4, vx: look.extra === 'snow' ? 2 : 6, vy: look.extra === 'snow' ? 6 : 9, life: 0, max: 40, c, k: look.extra });
+      }
+    }
+    for (const q of this.parts) {
+      q.life += dt;
+      q.x += q.vx * dt + (q.k === 'petals' || q.k === 'leaves' ? Math.sin(t * 2 + q.y * 0.1) * 0.3 : 0);
+      q.y += q.vy * dt;
+      if (q.k === 'butterflies' || q.k === 'fireflies') {
+        q.vx += (Math.random() - 0.5) * 20 * dt;
+        q.vy += (Math.random() - 0.5) * 20 * dt;
+      }
+    }
+    this.parts = this.parts.filter((q) => q.life < q.max && q.y < H + 4 && q.x > -10 && q.x < W + 10);
+    if (look.timeAlpha > 0) {
+      ctx.globalAlpha = look.timeAlpha;
+      ctx.fillStyle = look.timeColor;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+    if (look.lit) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (const [lx, ly] of LAMPS)
+        for (let r = 3; r >= 1; r--) {
+          ctx.globalAlpha = 0.07;
+          ctx.fillStyle = '#ffcf7a';
+          ctx.beginPath();
+          ctx.arc(lx * T, ly * T - 14, r * 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      if (look.timeAlpha > 0.3) {
+        ctx.fillStyle = '#fff6d0';
+        for (let i = 0; i < 14; i++) if ((t * 0.5 + i * 0.37) % 1 < 0.8) ctx.fillRect(Math.floor(noise(i, 1, 3) * W), Math.floor(noise(i, 2, 3) * 18), 1, 1);
+      }
+    }
+    for (const q of this.parts) {
+      const a = Math.min(1, q.life * 2, (q.max - q.life) * 2);
+      ctx.globalAlpha = q.k === 'smoke' ? 0.45 * (1 - q.life / q.max) : q.k === 'fireflies' ? 0.5 + 0.5 * Math.sin(t * 6 + q.x) : a;
+      ctx.fillStyle = q.c;
+      const x = Math.round(q.x);
+      const y = Math.round(q.y);
+      if (q.k === 'smoke') ctx.fillRect(x, y, 2 + Math.floor(q.life), 2);
+      else if (q.k === 'butterflies') {
+        const flap = Math.floor(t * 8 + q.x) % 2;
+        ctx.fillRect(x - 1, y, 1, flap ? 2 : 1);
+        ctx.fillRect(x + 1, y, 1, flap ? 2 : 1);
+        ctx.fillStyle = '#3a2a20';
+        ctx.fillRect(x, y, 1, 2);
+      } else if (q.k === 'leaves' || q.k === 'petals') ctx.fillRect(x, y, 2, 1);
+      else ctx.fillRect(x, y, 1, 1);
+    }
+    ctx.globalAlpha = 1;
   }
 
   invalidate(): void {
@@ -290,6 +417,7 @@ export class VillageRenderer {
     });
     ents.sort((a, b) => a.y - b.y);
     for (const e of ents) e.draw();
+    this.overlays(ctx, dt, reduce, p);
     if (this.highlight) {
       const hl = this.highlight;
       ctx.globalAlpha = 0.5 + 0.2 * Math.sin(t * 5);

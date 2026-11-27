@@ -256,13 +256,20 @@ export function cottage(ctx: Ctx, x: number, y: number, roof: string, seed: numb
 }
 
 export function pantry(ctx: Ctx, x: number, y: number, roof: string): void {
-  px(ctx, x, y + 5, '#d9b98a', 16, 11);
-  for (let j = 0; j < 6; j++) px(ctx, x + 8 - j - 1, y + j, roof, 2 + j * 2, 1);
-  px(ctx, x - 1, y + 5, tint(roof, -0.25), 18, 1);
-  px(ctx, x + 4, y + 9, '#8a5a33', 8, 7);
-  px(ctx, x + 5, y + 7, '#e85a5a', 2, 2);
-  px(ctx, x + 8, y + 7, '#f2c24a', 2, 2);
-  px(ctx, x + 10, y + 7, '#8bd17c', 2, 2);
+  // dark planks on a stone footing, a striped awning and a basket of produce: never the colour of a path
+  px(ctx, x, y + 4, '#3a2a20', 16, 12);
+  px(ctx, x + 1, y + 5, '#7a4e32', 14, 8);
+  for (let j = 0; j < 8; j += 2) px(ctx, x + 1, y + 5 + j, '#64402a', 14, 1);
+  px(ctx, x + 1, y + 13, '#8f897d', 14, 2);
+  px(ctx, x + 2, y + 13, '#a9a39a', 3, 1);
+  px(ctx, x + 8, y + 14, '#a9a39a', 3, 1);
+  for (let j = 0; j < 5; j++) px(ctx, x + 8 - j - 1, y + j - 1, roof, 2 + j * 2, 1);
+  px(ctx, x - 1, y + 4, tint(roof, -0.35), 18, 1);
+  for (let i = 0; i < 12; i++) px(ctx, x + 2 + i, y + 7, i % 4 < 2 ? '#3f8a5a' : '#f3ead8', 1, 2);
+  px(ctx, x + 6, y + 9, '#3f6a4a', 4, 4);
+  px(ctx, x + 5, y + 1, '#e85a5a', 2, 2);
+  px(ctx, x + 8, y + 1, '#f2c24a', 2, 2);
+  px(ctx, x + 10, y + 2, '#8bd17c', 1, 1);
 }
 
 /** the whole level background, drawn once */

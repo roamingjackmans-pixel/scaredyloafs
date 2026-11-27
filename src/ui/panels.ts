@@ -6,6 +6,7 @@ import { B } from '../data/balance';
 import { BIG_ONES, BIG_ONE_BY_ID } from '../data/bigones';
 import { COMBOS } from '../data/combos';
 import { DECOR, DECOR_BY_ID, GARDEN_DECOR, PANTRY_DECOR } from '../data/decor';
+import { TOWN_CATEGORIES, TOWN_STYLES, type TownCategory } from '../data/town';
 import { LEVELS, LEVEL_BY_ID, REGIONS } from '../data/levels';
 import { PREDATORS } from '../data/predators';
 import { RESEARCH, RESEARCH_BY_ID } from '../data/research';
@@ -757,8 +758,8 @@ function shuffle<T>(a: T[]): T[] {
 
 // ---------------------------------------------------------------------------------------------------- decorating
 
-export function decorPanel(app: App, choose: (id: string) => void, onChange: () => void): Close {
-  let tab = 0;
+export function decorPanel(app: App, choose: (id: string) => void, onChange: () => void, startTab = 0): Close {
+  let tab = startTab;
   return openPanel(app, (close, redraw) => {
     const p = app.profile;
     const list = h('div', { class: 'grid2' });
@@ -773,6 +774,11 @@ export function decorPanel(app: App, choose: (id: string) => void, onChange: () 
           choose(id);
         }, '', { style: 'min-height:60px' }));
       }
+    } else if (tab === 2) {
+      return h('div', null, head('Decorate', close, h('span', { class: 'chip' }, icon('pebble'), fmt(p.pebbles))), tabs(['Yours', 'Shop', 'Town style'], tab, (i) => {
+        tab = i;
+        redraw();
+      }), townStyles(app, onChange, redraw));
     } else {
       for (const d of DECOR.filter((x) => x.price !== undefined))
         list.appendChild(
@@ -789,11 +795,55 @@ export function decorPanel(app: App, choose: (id: string) => void, onChange: () 
           }, p.pebbles >= d.price! ? '' : 'off', { style: 'min-height:60px' }),
         );
     }
-    return h('div', null, head('Decorate', close, h('span', { class: 'chip' }, icon('pebble'), fmt(p.pebbles))), h('p', { class: 'muted' }, 'Pick something, then tap where it goes. Tap a placed decoration to move it or put it away.'), tabs(['Yours', 'Shop'], tab, (i) => {
+    return h('div', null, head('Decorate', close, h('span', { class: 'chip' }, icon('pebble'), fmt(p.pebbles))), h('p', { class: 'muted' }, 'Pick something, then tap where it goes. Tap a placed decoration to move it or put it away.'), tabs(['Yours', 'Shop', 'Town style'], tab, (i) => {
       tab = i;
       redraw();
     }), list);
   });
+}
+
+/** the town style shop: buy a look once with pebbles, switch between owned looks any time */
+function townStyles(app: App, onChange: () => void, redraw: () => void): HTMLElement {
+  const p = app.profile;
+  const out = h('div');
+  out.appendChild(h('p', { class: 'muted' }, 'Change how the whole village looks. Buy a style once with shiny pebbles, then switch freely. Just for fun: it never changes how the game plays.'));
+  for (const cat of TOWN_CATEGORIES) {
+    out.appendChild(h('h3', null, cat.name));
+    const grid = h('div', { class: 'grid2' });
+    for (const st of TOWN_STYLES.filter((s) => s.cat === cat.id)) {
+      const owned = p.town.owned.includes(st.id);
+      const on = p.town.sel[cat.id as TownCategory] === st.id;
+      const sw = h('div', { class: 'row', style: 'gap:2px;margin-top:4px' }, st.c.filter((c) => c.startsWith('#')).slice(0, 5).map((c) => h('span', { style: `width:14px;height:14px;border-radius:4px;background:${c};border:1px solid rgba(0,0,0,.35)` })));
+      grid.appendChild(
+        h(
+          'button',
+          { class: `card ${on ? 'sel' : ''}`, type: 'button', style: 'text-align:left;border:0;color:inherit;font:inherit;cursor:pointer;min-height:80px', on: { click: () => {
+            if (owned) {
+              p.town.sel[cat.id as TownCategory] = st.id;
+              audio.play('pop');
+            } else if (p.pebbles >= st.price) {
+              p.pebbles -= st.price;
+              p.town.owned.push(st.id);
+              p.town.sel[cat.id as TownCategory] = st.id;
+              audio.play('buy');
+              app.layers.toast(`${st.name}: the village has a new look!`, 'combo');
+            } else {
+              app.layers.toast(`${st.name} costs ${st.price} pebbles. Pebbles come from new best waves, milestones and star tiers.`, '', 3);
+              return;
+            }
+            onChange();
+            redraw();
+          } } },
+          h('h4', null, st.name),
+          h('p', { class: 'muted', style: 'font-size:.78rem;margin:2px 0' }, st.text),
+          sw,
+          h('div', { style: 'margin-top:4px;font-weight:800;font-size:.85rem' }, on ? 'In use' : owned ? 'Tap to use' : h('span', { class: 'row', style: 'gap:3px' }, icon('pebble'), String(st.price))),
+        ),
+      );
+    }
+    out.appendChild(grid);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------------- help

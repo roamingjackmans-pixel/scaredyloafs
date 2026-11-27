@@ -1,6 +1,7 @@
 // The player's save: everything permanent, plus the run in progress. Plain JSON, versioned (src/core/save.ts migrates
 // older versions forward). Nothing in here ever decays or expires.
 import { SPECIES } from '../data/species';
+import { TOWN_DEFAULTS, TOWN_STYLES, type TownCategory } from '../data/town';
 import type { ScareType } from '../data/types';
 import type { RunState } from './run';
 
@@ -103,6 +104,8 @@ export interface Profile {
   lastStar: number;
   decor: { owned: Record<string, number>; placed: { uid: number; id: string; x: number; y: number }[]; uid: number };
   garden: { plots: { stage: number; kind: number }[]; harvests: number };
+  /** town style cosmetics: owned and chosen */
+  town: { owned: string[]; sel: Record<TownCategory, string> };
   chores: { sorted: number; brushed: number; petted: number };
   settings: Settings;
   auto: Automation;
@@ -171,6 +174,7 @@ export function defaultProfile(now = Date.now()): Profile {
     lastStar: 0,
     decor: { owned: { daisies: 2, bench: 1 }, placed: [], uid: 1 },
     garden: { plots: [{ stage: 0, kind: 0 }, { stage: 0, kind: 1 }, { stage: 0, kind: 2 }], harvests: 0 },
+    town: { owned: TOWN_STYLES.filter((s) => s.price === 0).map((s) => s.id), sel: { ...TOWN_DEFAULTS } },
     chores: { sorted: 0, brushed: 0, petted: 0 },
     settings: defaultSettings(),
     auto: { autoCall: false, reserve: 0, autoMerge: false, autoTreat: false, favourites: [], autoBoost: false, autoBoostType: 'auto', autoInvite: false, scouting: false, easyChair: false },
