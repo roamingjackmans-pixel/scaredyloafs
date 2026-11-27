@@ -9,7 +9,8 @@ This document is the game as built. Where it and the code disagree, the code is 
 Every tuned number lives in `src/data/balance.ts`; the full content lists (species, predators, levels, treats, combos,
 Big Ones, research, workshop, decorations) are generated from the data files into `docs/CONTENT.md`
 (`npm run content`), and the data format is documented in `docs/CONTENT_FORMAT.md`. The research it follows is in
-`docs/research/` (R1 reward psychology, R2 reference games, R3 pain and calm design).
+three research reports kept with the owner's private notes, not in this repository (R1 reward psychology, R2 reference games,
+R3 calm design).
 
 ## 0. Pillars
 

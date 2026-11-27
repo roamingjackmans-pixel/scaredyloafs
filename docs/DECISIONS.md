@@ -1,0 +1,52 @@
+# Decisions
+
+Choices the build prompt left open, in order, with the reason. Newest last.
+
+- **D1 Stack and repo.** Vite + TypeScript strict, canvas 2D, no framework or engine, Vitest + Playwright — the same as
+  the owner's recent games. Own repo `roamingjackmans-pixel/scaredyloafs`; a `ready` workflow builds `site/` on the
+  `ready` branch, and the games repo publishes it at `/games/scaredyloafs/` (deploy/library.json), like She's A
+  Keeper and Relentless Tear.
+- **D2 Saves on the device only** (owner's answer, 2026-11-27): no account, one tap to play, export/import moves a
+  save between devices.
+- **D3 The twist: shadow puppetry.** Every stack casts its own silhouette as a shadow that falls away from the
+  level's light (a sun angle, or lanterns at night). Predators in a shadow lose nerve; Spooky stacks scare only that
+  way. The top critter's shape sets the shadow (bunny ears give two long prongs). Placement relative to the light
+  becomes part of the puzzle.
+- **D4 Roles.** Base passive at 0.6 might, middles and top at 1.0, taller stacks ×(1 + 0.15 per extra critter). A
+  stack of one uses its own middle action at 50%, a stack of two at 75%, so short stacks still feel complete.
+- **D5 Picking up any critter**, not only the top one: rearranging should be forgiving. Reordering inside a stack is
+  free; moving to an empty spot costs 10% of a call; one free undo per wave (R3).
+- **D6 Merges cascade** like 2048 when the new top matches the one below it.
+- **D7 Effective difficulty.** Nerve grows 6.5% a wave, berries only 1.5%, calls cost 8.5% more each: in-run power
+  levels off, so a ×2 permanent gain buys about +15 waves (measured, docs/balance/report.md), matching the prompt's
+  ln(1+x)/ln(1.05) target.
+- **D8 Warm-up.** Every level's first 16 waves start at 10% nerve and rise to full, so no run collapses in its opening
+  minute (early tests either died at wave 5 or ran forever).
+- **D9 Level difficulty is calibrated, not hand-set.** `src/data/curve.ts` holds a nerve factor per level, found by
+  the simulator so the steady bot hits the pacing targets (0.5 h, 1 h, 2 h, then +6% a level; ≈51 h for 18 levels).
+- **D10 Acorns follow the difficulty curve** (`acornGrowth` per curve position, ~1.056 vs nerve 1.065), and Workshop
+  power tracks compound (×1.08 a level at ×1.13 cost) with a small ×1.1 bump every 25 levels. Additive tracks could
+  never keep up with exponential nerve; doubling bumps ran away.
+- **D11 Speeds** 0.25×, 0.5×, 1×, 2×, 3× (0.25× added from R3). "Wait for me" is off by default (it is a toggle in
+  the prompt) and one tap in Settings → Play.
+- **D12 Big One at wave 100** has 6× a wave-100 predator's nerve and its own gentle trick. If it reaches the village it
+  eats 20 snacks and comes back for seconds a few seconds later, so a run that reaches it gets several tries.
+- **D13 Automation early.** Auto-call unlocks by clearing level 1 (low-effort play is an accessibility need, R1/R3);
+  auto-merge, favourite treats, auto-boost, auto-invite and Scouting come from the Schoolhouse. The Easy Chair switch
+  turns on everything unlocked.
+- **D14 Research queues** (from "Lesson Plans") let a long absence still finish several projects, without anything
+  else progressing while the game is closed (settled decision).
+- **D15 Visitors**: 35% after a run, guaranteed every 3rd run; rare colourings 6% rising 6% per visitor without one.
+- **D16 Pebbles** pay for the big unlocks (stack height, team size, a fourth treat choice), decorations and town
+  styles; acorns pay for everything that inches.
+- **D17 FlashGames mode** uses one of the first twelve maps chosen by the day's seed, a seeded team of five, and the
+  first level's difficulty curve (×1.6) so every day is a fair 15 minutes. Score: 10 per predator, 25 per stampede
+  link past the second, 200 per wave, 5,000 for the Big One. A flash run never reads or writes the player's save.
+- **D18 Text** uses the system's rounded UI font (readable, scalable, offline); the pixel font is only for small
+  numbers on the field.
+- **D19 Field scaling**: whole device pixels per art pixel when that fills the screen well; on low-density screens
+  the field fills the space with nearest-neighbour upscaling instead of shrinking to a stamp.
+- **D20 Town styles** (owner's request, 2026-11-27): the village is drawn in more detail (outlines, shadows, props,
+  fountain, lamps, bunting), and a Town Style shop sells ground, path, roof, wall, time-of-day and "in the air" looks
+  for pebbles, switchable any time. The pantry (village and field) is dark planks on stone with a striped awning so
+  it never blends into a path.

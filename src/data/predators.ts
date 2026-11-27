@@ -151,7 +151,7 @@ export const PREDATORS: PredatorDef[] = [
     size: 2,
     bounty: 1.8,
     resist: { aww: 0.75 },
-    traits: [{ kind: 'stubborn', regen: 0.12, delay: 1.5 }],
+    traits: [{ kind: 'stubborn', regen: 0.05, delay: 2.5 }],
     look: { body: '#4e3a2c', belly: '#c19a6b', dark: '#1f1610', accent: '#c19a6b', w: 20, h: 14, ears: 'small', tail: 'bushy', snout: 'short', pattern: 'stripe' },
     journal: {
       text: 'Small for a predator, enormous in attitude.',

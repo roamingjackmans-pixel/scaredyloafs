@@ -6,3 +6,8 @@ node_modules
 *.tmp
 .claude/worktrees
 .claude/settings.local.json
+
+# private notes: kept on this machine only, never published
+/research/
+/docs/research/
+/scaredy-loafs-build-prompt.md

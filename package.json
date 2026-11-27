@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "description": "Scaredy Loafs: a cozy, deep, endless critter tower defense. Tiny animals stack onto each other's shoulders to look big and scare off hungry predators. Phone-first, plays offline.",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -12,8 +14,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "balance": "vitest run --config vitest.sim.config.ts",
-    "icons": "node scripts/make-icons.mjs"
+    "balance": "vitest run --config vitest.sim.config.ts report",
+    "icons": "node scripts/make-icons.mjs",
+    "calibrate": "vitest run --config vitest.sim.config.ts calibrate",
+    "content": "vitest run --config vitest.sim.config.ts content"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",

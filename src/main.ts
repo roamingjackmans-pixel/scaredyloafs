@@ -85,6 +85,22 @@ if ('serviceWorker' in navigator && import.meta.env.PROD && !window.FlashRun?.ac
 // development: a handle on the game for tests and the debug panel
 const params = new URLSearchParams(location.search);
 if (import.meta.env.DEV || params.has('debug')) {
-  (window as unknown as Record<string, unknown>).__sl = { app, nav, run: () => (app.screen as RunScreen | null)?.run ?? null };
+  (window as unknown as Record<string, unknown>).__sl = {
+    app,
+    nav,
+    run: () => (app.screen as RunScreen | null)?.run ?? null,
+    /** start a run straight away at any level and wave (tests, clips, the debug panel) */
+    startAt: (levelId: string, wave: number, berries = 0, power = 1) => {
+      const p = app.profile;
+      p.run = null;
+      const setup = buildSetup(p, { levelId, star: 0, seed: 20261127 });
+      setup.startWave = Math.max(1, wave);
+      setup.startBerries = berries;
+      if (power !== 1) setup.meta.push({ mod: { k: 'power', x: power }, layer: 'debug' });
+      const r = Run.create(setup);
+      app.show(new RunScreen(app, r));
+      return r;
+    },
+  };
   if (params.has('debug')) void import('./ui/debug').then((d) => d.mountDebug(app));
 }
