@@ -10,7 +10,7 @@ import { topOf } from '../core/stats';
 import { drawText, fitScale, makeCanvas, noise, textWidth } from './pixel';
 import { critterCanvas, critterSilhouette, type Pose } from './sprites/critters';
 import { bigOneCanvas, predatorCanvas, type PredPose } from './sprites/predators';
-import { bamboo, grassFront, lantern, levelBackground } from './sprites/world';
+import { bamboo, grassFront, lantern, levelBackground, tree } from './sprites/world';
 import { charmDot } from './sprites/charms';
 
 const T = B.tile;
@@ -100,7 +100,16 @@ export class FieldRenderer {
     this.ctx = canvas.getContext('2d')!;
     this.buf = makeCanvas(W, H);
     this.bctx = this.buf.getContext('2d')!;
+    this.fullBuf = makeCanvas(W, H);
+    this.fctx = this.fullBuf.getContext('2d')!;
   }
+
+  /** on a wide screen: the whole screen in art pixels and where the map sits in it (null: the canvas is the map) */
+  private full: { w: number; h: number; mx: number; my: number } | null = null;
+  private fullBuf: HTMLCanvasElement;
+  private fctx: CanvasRenderingContext2D;
+  private around: HTMLCanvasElement | null = null;
+  cssW = 0;
 
   setRun(run: Run): void {
     this.run = run;
@@ -123,8 +132,14 @@ export class FieldRenderer {
   }
 
   /** fit the field into a box (CSS px) with whole-number device-pixel scaling */
-  resize(box: { x: number; y: number; w: number; h: number }, dpr: number, alignTop = false): void {
+  resize(box: { x: number; y: number; w: number; h: number }, dpr: number, alignTop = false, screen?: { w: number; h: number }): void {
+    if (screen) {
+      this.resizeFull(box, dpr, alignTop, screen);
+      return;
+    }
+    this.full = null;
     const { s, cssW, cssH } = fitScale(box, dpr, W, H);
+    this.cssW = cssW;
     this.scale = s;
     const cw = W * s;
     const ch = H * s;
@@ -141,15 +156,92 @@ export class FieldRenderer {
     this.canvas.style.top = `${this.offY}px`;
   }
 
+  /** a wide screen: the map fits the box and the level's grass and trees carry on to the screen's edges */
+  private resizeFull(box: { x: number; y: number; w: number; h: number }, dpr: number, alignTop: boolean, screen: { w: number; h: number }): void {
+    const fit = Math.min(box.w / W, box.h / H); // css px per art px
+    const mx = Math.max(0, Math.round((box.x + (box.w - W * fit) / 2) / fit));
+    const my = Math.max(0, Math.round((alignTop ? box.y : box.y + (box.h - H * fit) / 2) / fit));
+    const fw = Math.max(W + mx, Math.ceil(screen.w / fit));
+    const fh = Math.max(H + my, Math.ceil(screen.h / fit));
+    this.full = { w: fw, h: fh, mx, my };
+    const s = Math.max(1, Math.ceil(fit * dpr - 0.001));
+    this.scale = s;
+    if (this.canvas.width !== fw * s || this.canvas.height !== fh * s) {
+      this.canvas.width = fw * s;
+      this.canvas.height = fh * s;
+    }
+    if (this.fullBuf.width !== fw || this.fullBuf.height !== fh) {
+      this.fullBuf = makeCanvas(fw, fh);
+      this.fctx = this.fullBuf.getContext('2d')!;
+    }
+    this.around = null;
+    this.offX = mx * fit;
+    this.offY = my * fit;
+    this.cssW = W * fit;
+    this.cssH = H * fit;
+    this.canvas.style.width = `${fw * fit}px`;
+    this.canvas.style.height = `${fh * fit}px`;
+    this.canvas.style.left = '0px';
+    this.canvas.style.top = '0px';
+  }
+
+  /** the level's ground and trees beyond the map (drawn once per size) */
+  private aroundField(run: Run): HTMLCanvasElement {
+    const f = this.full!;
+    if (this.around && this.around.width === f.w && this.around.height === f.h) return this.around;
+    const region = REGION_BY_ID[run.level.region]!;
+    const pal = region.palette;
+    const cv = makeCanvas(f.w, f.h);
+    const ctx = cv.getContext('2d')!;
+    ctx.fillStyle = pal.grass;
+    ctx.fillRect(0, 0, f.w, f.h);
+    ctx.translate(f.mx, f.my);
+    for (let y = -f.my; y < f.h - f.my; y++)
+      for (let x = -f.mx; x < f.w - f.mx; x++) {
+        if (x >= 0 && x < W && y >= 0 && y < H) continue;
+        const n = noise(x, y, 5);
+        if (n < 0.06) {
+          ctx.fillStyle = pal.grass2;
+          ctx.fillRect(x, y, 1, 1);
+        } else if (n > 0.965) {
+          ctx.fillStyle = pal.grassDark;
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    // a light woodland around the field: denser near the map's edge, sparser further out
+    const trees: [number, number][] = [];
+    for (let y = Math.floor(-f.my / 14) * 14 - 8; y < f.h - f.my; y += 14)
+      for (let x = Math.floor(-f.mx / 16) * 16 - 8; x < f.w - f.mx; x += 16) {
+        if (x > -14 && x < W - 2 && y > -14 && y < H - 2) continue;
+        const edge = Math.min(Math.abs(x < 0 ? x : x - W), Math.abs(y < 0 ? y : y - H));
+        const near = x >= -14 && x < W + 2 ? Math.abs(y < 0 ? y : y - H) : y >= -14 && y < H + 2 ? Math.abs(x < 0 ? x : x - W) : Math.max(Math.abs(x < 0 ? x : x - W), Math.abs(y < 0 ? y : y - H));
+        void edge;
+        const p = near < 24 ? 0.55 : 0.3;
+        if (noise(x, y, 41) < p) trees.push([x + Math.floor(noise(x, y, 42) * 6) - 3, y + Math.floor(noise(x, y, 43) * 4)]);
+      }
+    trees.sort((a, b) => a[1] - b[1]);
+    for (const [x, y] of trees) tree(ctx, x, y, pal, region.id, x * 7 + y);
+    this.around = cv;
+    return cv;
+  }
+
   /** client (CSS px) → field tile coordinates */
   toTile(clientX: number, clientY: number): { x: number; y: number } {
     const r = this.canvas.getBoundingClientRect();
+    if (this.full) {
+      const f = r.width / this.full.w || 1;
+      return { x: ((clientX - r.left) / f - this.full.mx) / T, y: ((clientY - r.top) / f - this.full.my) / T };
+    }
     return { x: ((clientX - r.left) / r.width) * B.cols, y: ((clientY - r.top) / r.height) * B.rows };
   }
 
   /** field tile coordinates → client CSS px */
   toClient(tx: number, ty: number): { x: number; y: number } {
     const r = this.canvas.getBoundingClientRect();
+    if (this.full) {
+      const f = r.width / this.full.w || 1;
+      return { x: r.left + (this.full.mx + tx * T) * f, y: r.top + (this.full.my + ty * T) * f };
+    }
     return { x: r.left + (tx / B.cols) * r.width, y: r.top + (ty / B.rows) * r.height };
   }
 
@@ -478,10 +570,21 @@ export class FieldRenderer {
       ctx.globalAlpha = 1;
     }
 
-    // to the screen
+    // to the screen (on a wide screen, inside the level's scenery)
     const out = this.ctx;
     out.imageSmoothingEnabled = false;
-    out.drawImage(this.buf, 0, 0, this.canvas.width, this.canvas.height);
+    if (this.full) {
+      const fc = this.fctx;
+      fc.drawImage(this.aroundField(run), 0, 0);
+      if (run.night) {
+        fc.globalAlpha = 0.42;
+        fc.fillStyle = '#141a3a';
+        fc.fillRect(0, 0, this.full.w, this.full.h);
+        fc.globalAlpha = 1;
+      }
+      fc.drawImage(this.buf, this.full.mx, this.full.my);
+      out.drawImage(this.fullBuf, 0, 0, this.canvas.width, this.canvas.height);
+    } else out.drawImage(this.buf, 0, 0, this.canvas.width, this.canvas.height);
   }
 
   /** how far a stack can scare: a soft disc with a dotted edge (a true circle, like the reach check) */

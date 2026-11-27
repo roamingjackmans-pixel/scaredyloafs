@@ -1238,3 +1238,54 @@ html.reduce .pcard.on {
 .scare-share .share-pct {
   text-align: right;
 }
+
+/* ---- desktop and landscape tablets (phones keep their layout) */
+@media (min-width: 900px) and (orientation: landscape) {
+  /* the run's top bar keeps to a comfortable width instead of stretching across the screen */
+  .topbar {
+    left: 50%;
+    right: auto;
+    width: min(980px, 100%);
+    transform: translateX(-50%);
+    background: none;
+  }
+  .topbar .wavebar,
+  .topbar .chip,
+  .topbar > .btn {
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    border-radius: 14px;
+  }
+  .topbar .wavebar {
+    padding: 4px 10px;
+  }
+  .bottombar {
+    width: 600px;
+    bottom: 10px;
+    border-radius: 18px;
+    padding: 8px;
+    background: color-mix(in srgb, var(--panel2) 94%, transparent);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+  /* the village's goals and buttons: a card at the bottom right */
+  .village-bottom {
+    left: auto;
+    right: 16px;
+    bottom: 16px;
+    width: 340px;
+    padding: 10px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--panel2) 94%, transparent);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+  .village-bottom .row {
+    flex-wrap: wrap;
+  }
+  .village-bottom .row > .btn {
+    flex: 1 1 100%;
+  }
+  .village-bottom .goals {
+    align-self: stretch;
+    background: none;
+    padding: 0 2px;
+  }
+}

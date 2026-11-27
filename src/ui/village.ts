@@ -15,6 +15,7 @@ import { fmt } from '../core/num';
 import { BUILT_AFTER, canPlace, freeLot, isBuilt, isFountain, lotAt, LOTS, VillageRenderer, type Lot } from '../render/village';
 import { btn, h, icon } from './dom';
 import { nav } from './nav';
+import { wideScreen } from './runscreen';
 import { charmsPanel } from './charms';
 import { brushCritter, decorPanel, gardenPanel, journalPanel, levelsPanel, lookoutPanel, nurseryPanel, pantryPanel, schoolPanel, settingsPanel, workshopPanel } from './panels';
 
@@ -179,7 +180,14 @@ export class VillageScreen implements Screen {
     const vh = window.visualViewport?.height ?? window.innerHeight;
     const bottom = (this.el.querySelector('.village-bottom') as HTMLElement | null)?.getBoundingClientRect().height ?? 150;
     const top = 52 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0);
-    this.r.resize({ x: 0, y: top, w: vw, h: Math.max(220, vh - top - bottom + 30) }, window.devicePixelRatio || 1, { w: vw, h: vh });
+    if (wideScreen()) {
+      // a desktop: the map takes the full height, and steps aside if the buttons' card would cover it
+      const h = Math.max(220, vh - top - 16);
+      const mapW = (h * 192) / 256;
+      const card = 372;
+      const w = (vw + mapW) / 2 > vw - card ? vw - card : vw;
+      this.r.resize({ x: 0, y: top, w, h }, window.devicePixelRatio || 1, { w: vw, h: vh });
+    } else this.r.resize({ x: 0, y: top, w: vw, h: Math.max(220, vh - top - bottom + 30) }, window.devicePixelRatio || 1, { w: vw, h: vh });
     this.layoutLabels();
   }
 

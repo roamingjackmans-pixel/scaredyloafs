@@ -147,15 +147,19 @@ export class RunScreen implements Screen {
     const vw = window.innerWidth;
     const vh = window.visualViewport?.height ?? window.innerHeight;
     const topH = 56 + safe('top');
-    const botH = (this.bottom.bar.getBoundingClientRect().height || 130) + 4;
+    // (on a wide screen the controls float a little above the bottom edge)
+    const botH = (this.bottom.bar.getBoundingClientRect().height || 130) + (wideScreen() ? 18 : 4);
     const box = { x: 0, y: topH, w: vw, h: Math.max(200, vh - topH - botH) };
-    if (vw >= 900) {
-      // wide: leave room for the side sheet
-      box.w = vw - 420;
-      box.x = 0;
+    const wide = wideScreen();
+    if (wide) {
+      // the field is centred; it moves left only when a stack's panel (on the right) would cover it
+      const fieldW = (box.h * 192) / 256;
+      if ((vw + fieldW) / 2 > vw - 436) box.w = vw - 436;
     }
     if (!this.canvas.isConnected) this.app.sceneEl.appendChild(this.canvas);
-    this.r.resize(box, window.devicePixelRatio || 1, true);
+    this.r.resize(box, window.devicePixelRatio || 1, true, wide ? { w: vw, h: vh } : undefined);
+    // the controls sit under the field
+    this.bottom.bar.style.left = wide ? `${this.r.offX + this.r.cssW / 2}px` : '';
     const room = box.y + box.h - (this.r.offY + this.r.cssH);
     this.strip.style.top = `${this.r.offY + this.r.cssH + 6}px`;
     this.strip.style.display = room > 34 ? '' : 'none';
@@ -1174,4 +1178,9 @@ void REGION_BY_ID;
 /** a stack stat as a tag that explains itself */
 function statTag(key: TipKey, text: string, cls = ''): HTMLElement {
   return tip(h('span', { class: `tag ${cls}` }, text), key);
+}
+
+/** a desktop or landscape tablet: wide enough for the desktop layout (phones keep theirs) */
+export function wideScreen(): boolean {
+  return window.innerWidth >= 900 && window.innerWidth > window.innerHeight;
 }
