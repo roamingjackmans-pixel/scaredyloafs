@@ -48,6 +48,7 @@ export class RunScreen implements Screen {
   private strip: HTMLElement;
   private pausedNote: HTMLElement;
   private ended = false;
+  private sheetDirty = false;
   private down: { x: number; y: number; spot: number | null; t: number } | null = null;
   private dragging = false;
   onFlashEnd?: (s: RunSummary | null) => void;
@@ -264,7 +265,12 @@ export class RunScreen implements Screen {
       if (fx.aurora > 0) this.top.mods.appendChild(h('span', { class: 'tag' }, `Moonlight ${Math.ceil(fx.aurora)}s`));
       if (s.setup.flash?.length) for (const m of s.setup.flash) if (FLASH_NAMES[m]) this.top.mods.appendChild(h('span', { class: 'tag' }, FLASH_NAMES[m]!));
     }
-    if (this.selected !== null && this.closeSheet && !this.picked && Math.random() < 0.3) this.renderStackSheet();
+    if (this.sheetDirty && this.selected !== null && this.closeSheet && !this.picked) {
+      this.sheetDirty = false;
+      this.renderStackSheet();
+    }
+    // B: a treat pick must always be on screen while the run waits for it
+    if (s.offer && !s.over && !document.querySelector('.treat-modal')) this.openTreats();
   }
 
   // ------------------------------------------------------------------------------------------------ actions
@@ -729,6 +735,7 @@ export class RunScreen implements Screen {
     const run = this.run;
     const s = this.app.profile.settings;
     for (const e of run.events) {
+      if (this.selected !== null && (e.spot === this.selected || e.t === 'treat' || e.t === 'boost' || e.t === 'combo' || e.t === 'undo')) this.sheetDirty = true;
       switch (e.t) {
         case 'arrive':
           audio.play('arrive');
@@ -765,6 +772,7 @@ export class RunScreen implements Screen {
             if (m >= 5) {
               audio.play('chain');
               haptic(s.haptics, 18);
+              if (s.shake && !s.reducedMotion && m >= 8) this.shake();
             }
           }
           break;
@@ -814,6 +822,23 @@ export class RunScreen implements Screen {
           break;
       }
     }
+  }
+
+  /** an optional, small shake (off by default; Settings → Comfort) */
+  private shake(): void {
+    const c = this.canvas;
+    const start = performance.now();
+    const base = c.style.transform;
+    const tick = (): void => {
+      const k = (performance.now() - start) / 300;
+      if (k >= 1) {
+        c.style.transform = base;
+        return;
+      }
+      c.style.transform = `translate(${Math.round(Math.sin(k * 40) * 3 * (1 - k))}px, 0)`;
+      requestAnimationFrame(tick);
+    };
+    tick();
   }
 
   // ------------------------------------------------------------------------------------------------ the end

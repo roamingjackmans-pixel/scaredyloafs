@@ -28,6 +28,7 @@ export class VillageScreen implements Screen {
   private placeBar: HTMLElement;
   private chatterEl: HTMLElement;
   private refreshT = 0;
+  fps = 30;
 
   constructor(app: App) {
     this.app = app;
@@ -54,6 +55,13 @@ export class VillageScreen implements Screen {
     app.onResearchDone = () => this.refresh();
     this.showChatter();
     this.refresh();
+    const p = app.profile;
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    const installed = (navigator as unknown as { standalone?: boolean }).standalone || matchMedia('(display-mode: standalone)').matches;
+    if (ios && !installed && !p.seen.installNote && p.totals.runs >= 1) {
+      p.seen.installNote = true;
+      setTimeout(() => app.layers.toast('Tip: adding Scaredy Loafs to your Home Screen (Share, then Add to Home Screen) keeps your save safest on iPhone.', '', 7), 1500);
+    }
   }
 
   /** Big Ones' homes go somewhere free when they move in */

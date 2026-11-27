@@ -209,9 +209,15 @@ export class FieldRenderer {
           this.shots.push({ sx: from?.x ?? c.x, sy: from?.y ?? c.y, uid: e.uid as number, t: this.time, dur: 0.32, sp: e.sp as string });
           break;
         }
-        case 'arrive':
+        case 'arrive': {
           this.arriveT.set(e.uid as number, this.time);
+          const st = run.s.stacks[e.spot as number];
+          if (st && st.members.length > 1) {
+            const c = spotXY(e.spot as number);
+            setTimeout(() => this.burst(c.x, c.y + 6, n(3), 'star', '#f6d55c'), 300);
+          }
           break;
+        }
         case 'merge': {
           this.mergeT.set(e.uid as number, this.time);
           const c = spotXY(e.spot as number);
@@ -497,6 +503,11 @@ export class FieldRenderer {
         else this.mergeT.delete(m.uid);
       }
       const ox = Math.round(sway * i * i * 0.5 + (gulp && !reduce ? Math.sin(t * 40) * 0.6 : 0));
+      if (!reduce && pose !== 'action' && (t * 0.07 + ph * 3.1) % 1 < 0.004 && Math.random() < 0.5) {
+        // achoo
+        this.burst(fx + ox + 4, fy - 10 - i * STEP, 2, 'dust', '#ffffff');
+        if (isTop) this.actT.set(spot, t - 0.1);
+      }
       const x = fx - 8 + ox;
       const y = fy - 16 - i * STEP + Math.round(dy);
       const img = critterCanvas(m.sp, pose, undefined, !!m.wild);

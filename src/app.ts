@@ -19,6 +19,8 @@ export interface Screen {
   leave?(): void;
   /** the page lost focus or was hidden */
   blur?(): void;
+  /** frames a second while busy (default 60; the village is happy at 30) */
+  fps?: number;
   /** saveable state changed (mid-run) */
   persist?(): void;
 }
@@ -108,13 +110,14 @@ export class App {
     this.last = t;
     if (document.hidden) return;
     this.playMs += dt * 1000;
-    // slower drawing when nothing is moving: about 20 frames a second
-    if (!this.busy) {
+    // slower drawing when nothing is moving (about 20 frames a second), and 30 for calm screens
+    const every = !this.busy ? 3 : this.screen?.fps === 30 ? 2 : 1;
+    if (every > 1) {
       this.acc += dt;
-      if (++this.frameSkip < 3) return;
+      if (++this.frameSkip < every) return;
       this.frameSkip = 0;
     }
-    const step = this.busy ? dt : Math.min(0.1, this.acc + dt);
+    const step = every === 1 ? dt : Math.min(0.1, this.acc);
     this.acc = 0;
     this.screen?.update?.(step);
     this.busy = this.screen?.render?.(step) ?? false;

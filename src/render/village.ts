@@ -168,7 +168,11 @@ export class VillageRenderer {
   }
 
   /** the critters who live here */
+  /** species pairs that are friends, for walking together */
+  friendPairs = new Set<string>();
+
   syncWalkers(p: Profile): void {
+    this.friendPairs = new Set(Object.entries(p.friends).filter(([, v]) => v >= 100).map(([k]) => k));
     const want: { id: string; sp: string; coloring?: string }[] = [];
     for (const [id, c] of Object.entries(p.critters)) if (c.adopted) want.push({ id, sp: c.sp, coloring: c.coloring });
     want.sort((a, b) => (p.team.includes(b.sp) ? 1 : 0) - (p.team.includes(a.sp) ? 1 : 0));
@@ -185,8 +189,8 @@ export class VillageRenderer {
   look: TownLook = townLook({});
 
   private background(p: Profile): HTMLCanvasElement {
-    const key = JSON.stringify([p.decor.placed, LOTS.map((l) => tierOf(p, l.kind)), p.garden.plots.map((x) => x.stage), p.bigOnes.length, p.town?.sel]);
-    if (this.bg && key === this.bgKey) return this.bg;
+    if (this.bg && this.bgKey !== '') return this.bg;
+    const key = 'drawn';
     this.bgKey = key;
     const look = (this.look = townLook(p.town?.sel ?? {}));
     const cv = makeCanvas(W, H);
@@ -357,7 +361,13 @@ export class VillageRenderer {
         if (d < 0.05) {
           // pick somewhere new: a nap spot now and then, or a wander
           const r = noise(Math.floor(t * 10), w.id.length, w.id.charCodeAt(0));
-          if (naps.length && r < 0.25) {
+          const pal = r > 0.6 ? this.walkers.find((o) => o !== w && this.friendPairs.has(w.sp < o.sp ? `${w.sp}|${o.sp}` : `${o.sp}|${w.sp}`)) : undefined;
+          if (pal) {
+            // friends wander off together and share a moment
+            w.tx = Math.min(11, Math.max(1, pal.x + (w.x < pal.x ? -0.7 : 0.7)));
+            w.ty = pal.y;
+            w.hearts = 1.5;
+          } else if (naps.length && r < 0.25) {
             const n = naps[Math.floor(r * 40) % naps.length]!;
             w.tx = n.x + 0.5;
             w.ty = n.y + 0.6;

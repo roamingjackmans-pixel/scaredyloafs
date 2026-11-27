@@ -1584,13 +1584,22 @@ export class Run {
       const strength = stat.type === 'spooky' ? B.scare.spooky.perSec : stat.loom;
       if (st.gulp > 0 && stat.type === 'spooky') continue;
       const amt = stat.power * strength * dt * (stat.type === 'spooky' ? stat.rate : 1);
+      let looming = false;
       for (const p of s.preds) {
         if (!this.targetable(p)) continue;
         if (!this.inShadow(st.spot, p.x, p.y, sh)) continue;
+        looming = true;
         this.hurt(p, amt, st.spot, 'spooky', stat);
         if (stat.type === 'spooky' && stat.mark > 0) {
           p.mark = Math.max(p.mark, stat.mark);
           p.markT = 1;
+        }
+      }
+      if (looming && stat.type === 'spooky') {
+        st.cd -= dt;
+        if (st.cd <= 0) {
+          st.cd = 1.4;
+          this.events.push({ t: 'act', spot: st.spot, type: 'spooky' });
         }
       }
     }
