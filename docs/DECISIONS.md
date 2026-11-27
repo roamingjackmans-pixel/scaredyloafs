@@ -78,6 +78,9 @@ Choices the build prompt left open, in order, with the reason. Newest last.
   deck-building, score-chasing style (original rules, snacks and critter pals, nothing borrowed). Played with
   tickets from runs so it can't be farmed; rewards are capped at one 30-wave run's acorns.
 - **D30 One account, one save, any device mid-run** (owner's request, 2026-11-27): see DESIGN §6d.
+- **D31 Neighbours are within two squares** (owner's report, 2026-11-27): six maps had no touching spots at all, so
+  "On its own" could never be fixed. Together, courage and friendship now count stacks two squares apart or closer.
+  A first-run tutorial card shows how (the free spots near a stack glow). Levels not recalibrated yet.
 - **D25 Parallel calibration.** `npm run calibrate` (scripts/calibrate-par.mjs) tries 20 difficulty factors per level
   at once, each in its own process, and keeps the closest to the time target: about 10 minutes for 18 levels instead
   of an hour or more. The one-at-a-time bisection stays as `npm run calibrate:slow`.

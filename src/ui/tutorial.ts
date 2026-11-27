@@ -51,7 +51,7 @@ interface RunStep {
   wave: number;
   ready?: () => boolean;
   /** finishes by itself when the player does this */
-  waitFor?: 'call' | 'move' | 'inspect';
+  waitFor?: 'call' | 'move' | 'inspect' | 'together';
   card: () => Omit<CoachCard, 'step' | 'onSkip' | 'onNext'>;
 }
 
@@ -60,6 +60,8 @@ export class RunTutorial {
   private steps: RunStep[];
   private current: RunStep | null = null;
   private pausedByUs = false;
+  /** stacks were already together when the neighbours card opened (then it waits for Got it) */
+  private wasTogether = false;
   private base: number;
   active: boolean;
 
@@ -84,6 +86,28 @@ export class RunTutorial {
 
   private stacks(): { spot: number; n: number }[] {
     return this.screen.run.s.stacks.filter((s) => !!s).map((s) => ({ spot: s!.spot, n: s!.members.length }));
+  }
+
+  /** empty spots right next to a stack: where a new critter would make neighbours */
+  emptyNextDoor(): Set<number> {
+    const run = this.screen.run;
+    const out = new Set<number>();
+    for (const st of run.s.stacks) {
+      if (!st) continue;
+      for (const n of run.map.spots[st.spot]!.neighbours) if (!run.s.stacks[n]) out.add(n);
+    }
+    return out;
+  }
+
+  /** two stacks are neighbours somewhere on the board */
+  private anyTogether(): boolean {
+    const run = this.screen.run;
+    return run.s.stacks.some((st) => st && run.map.spots[st.spot]!.neighbours.some((n) => !!run.s.stacks[n]));
+  }
+
+  /** spots to glow while a card is about them */
+  get hintSpots(): Set<number> | null {
+    return this.current?.id === 'neighbours' ? this.emptyNextDoor() : null;
   }
 
   private tallest(): number | null {
@@ -165,7 +189,11 @@ export class RunTutorial {
         wave: 3,
         card: () => ({
           title: 'What stacking does',
-          body: [explain('stacking'), h('p', null, `A spot holds ${B.heightCap} critters at first. The Stepladder in the Workshop lets stacks grow taller.`)],
+          body: [
+            explain('stacking'),
+            h('p', null, `A spot holds ${B.heightCap} critters at first; the Stepladder in the Workshop lets stacks grow taller.`),
+            h('p', null, h('b', null, 'Merging: '), 'drop a critter on top of an identical one (same kind, same level) and they become one critter a level higher, much scarier, which frees up room too.'),
+          ],
           next: 'Got it',
         }),
       },
@@ -196,8 +224,33 @@ export class RunTutorial {
         },
       },
       {
-        id: 'inspect',
+        id: 'neighbours',
         wave: 6,
+        waitFor: 'together',
+        // best with a free spot beside a stack to point at; shown a little later anyway if there isn't one
+        ready: () => this.stacks().length > 0 && (this.emptyNextDoor().size > 0 || this.waves() >= 8),
+        card: () => ({
+          title: 'Stacks work better together',
+          body: [
+            'Stacks close to each other (two squares apart or less) cheer each other on: each neighbour makes a stack scarier and braver. A stack with no neighbours says "On its own".',
+            h('p', null, h('b', null, 'To put stacks together: '), this.screen.run.s.invites > 0 ? 'tap one of the glowing spots near a stack and invite a critter there. Or drag a critter onto it.' : 'drag a critter onto one of the glowing spots near a stack. (Invites, which refill every few waves, let you pick a spot for free.)'),
+          ],
+          paw: () => {
+            const spot = [...this.emptyNextDoor()][0];
+            if (spot === undefined) return null;
+            const b = this.spotXY(spot, 0.4);
+            if (this.screen.run.s.invites > 0) return { x0: b.x, y0: b.y };
+            const from = this.stacks().find((st) => !this.screen.run.map.spots[st.spot]!.neighbours.includes(spot)) ?? this.stacks()[0];
+            if (!from) return null;
+            const a = this.spotXY(from.spot, 0.1);
+            return { x0: a.x, y0: a.y, x1: b.x, y1: b.y };
+          },
+          next: 'Got it',
+        }),
+      },
+      {
+        id: 'inspect',
+        wave: 7,
         waitFor: 'inspect',
         ready: () => this.stacks().length > 0,
         card: () => ({
@@ -213,10 +266,9 @@ export class RunTutorial {
           alt: this.showMe(),
         }),
       },
-      statStep('scare', 6, 'Scare and Acts', ['scare', 'acts']),
-      statStep('reach', 7, 'Reach and Aim', ['reach', 'aim']),
-      statStep('shadow', 8, 'Shadow and Courage', ['shadow', 'courage']),
-      statStep('together', 9, 'Together, Height and Level', ['together', 'height', 'level']),
+      statStep('scare', 7, 'Scare and Acts', ['scare', 'acts']),
+      statStep('reach', 8, 'Reach and Aim', ['reach', 'aim']),
+      statStep('shadow', 9, 'Shadow and Courage', ['shadow', 'courage']),
       {
         id: 'pantry',
         wave: 10,
@@ -251,7 +303,8 @@ export class RunTutorial {
   update(): void {
     if (!this.active) return;
     if (this.current) {
-      // a card waiting for something the player is doing (dragging): step back while they do it
+      // a card waiting for neighbours finishes as soon as two stacks touch
+      if (this.current.waitFor === 'together' && !this.wasTogether && this.anyTogether()) this.complete(this.current);
       return;
     }
     if (this.blocked()) return;
@@ -267,6 +320,7 @@ export class RunTutorial {
 
   private open(step: RunStep): void {
     this.current = step;
+    this.wasTogether = this.anyTogether();
     const n = this.steps.indexOf(step) + 1;
     const c = step.card();
     this.coach.show({

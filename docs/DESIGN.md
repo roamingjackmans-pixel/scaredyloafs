@@ -78,7 +78,8 @@ defense works this way.
   merges), or on an empty spot for a small **shuffle fee** (10% of the current call cost, free while a "Shuffle
   Shoes" treat is held). Reordering inside a stack (▲/▼) is free. "Send home" removes a critter and refunds 30% of
   what it cost.
-- **Together bonus:** each neighbouring stack (8 tiles around) gives +8% power, up to 4 (+32%), and +0.25 courage.
+- **Together bonus:** each neighbouring stack (two squares away or closer) gives +8% power, up to 4 (+32%), and +0.25
+  courage.
   Lone stacks work normally and just look a bit nervous. Always shown as a bonus.
 - **Courage:** some predators let out a grumble (bears), howl (wolves) or growl (tigers): stacks near it gulp and
   hold their act for `1.2 s / courage`. Courage starts at 1, bases and neighbours add to it.

@@ -229,6 +229,15 @@ export class RunScreen implements Screen {
         }
       }
     }
+    if (!targets && this.mode === 'idle') {
+      const hint = this.tutorial?.hintSpots ?? null;
+      if (hint?.size) targets = hint;
+      else if (this.selected !== null && this.closeSheet) {
+        // a lone stack's sheet is open: the empty spots that touch it glow (put a critter there to work together)
+        const sp = run.map.spots[this.selected];
+        if (sp && !sp.neighbours.some((n) => !!run.s.stacks[n])) targets = new Set(sp.neighbours.filter((n) => !run.s.stacks[n]));
+      }
+    }
     return { selected: this.picked?.spot ?? this.selected, targets, merges, hover: null, showRanges: this.app.profile.settings.showRanges };
   }
 
@@ -515,6 +524,7 @@ export class RunScreen implements Screen {
         stat.spot > 0 ? statTag('spots', `Spots ${stat.spot.toFixed(1)}`) : null,
         statTag('height', `Height ${st.members.length}/${stat.heightCap}`),
       ),
+      stat.together <= 1.001 ? h('p', { class: 'muted', style: 'margin:0 0 6px;font-size:.85rem' }, run.map.spots[spot]!.neighbours.length ? 'On its own: put a critter on one of the glowing spots near this one, and they\'ll work together.' : 'No other spot is near this one, so it always works on its own.') : null,
       stat.combos.length ? h('div', { class: 'statline' }, stat.combos.map((id) => tip(h('span', { class: 'tag mult' }, `★ ${COMBO_BY_ID[id]?.name ?? id}`), 'combo'))) : null,
       stat.type !== 'spooky' ? h('div', { class: 'row', style: 'margin:4px 0 8px' }, tip(h('span', { class: 'muted', style: 'font-size:.85rem' }, 'Aim at'), 'aim'), tm('first', 'First'), tm('bravest', 'Bravest'), tm('closest', 'Closest')) : h('p', { class: 'muted', style: 'font-size:.85rem' }, 'Spooky stacks scare through their shadow, which falls away from the light.'),
     );

@@ -73,8 +73,8 @@ export const GLOSSARY = {
     name: 'Courage',
     text: 'Some predators growl, and stacks gulp (stop for a moment). More courage means shorter gulps. Neighbouring stacks lend each other courage.',
   },
-  together: { name: 'Together', text: `Stacks next to other stacks are scarier: ${Math.round(B.together * 100)}% for each neighbour, up to ${B.togetherMax}.` },
-  alone: { name: 'On its own', text: 'No stacks next to this one, so no Together bonus. Neighbours make stacks scarier and braver.' },
+  together: { name: 'Together', text: `Stacks two squares apart or closer are neighbours, and each one makes the other scarier: ${Math.round(B.together * 100)}% for each neighbour, up to ${B.togetherMax}, and braver too.` },
+  alone: { name: 'On its own', text: 'No other stack within two squares, so no Together bonus. Put a critter on a spot near it (tap a glowing spot to invite someone, or drag a critter there) and they work together: scarier and braver.' },
   friends: { name: 'Friends', text: 'Some kinds of critter are friends. A stack with friends in it, or right beside it, is scarier.' },
   spots: { name: 'Spots', text: 'How far the stack can see hidden predators (in tall grass, fog or the dark), in tiles.' },
   height: {

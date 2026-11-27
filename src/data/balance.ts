@@ -64,6 +64,9 @@ export const B = {
   soloAction: 0.5, // (unused: a critter on its own is just a top)
   pairAction: 0.75, // a stack of two: the top's action at this strength
   together: 0.08, // per neighbour
+  /** stacks this many squares apart (or closer) are neighbours: most maps have few touching spots, so "next to"
+   *  means within two squares (owner's report, 2026-11-27: "On its own" could never be fixed on Sunny Path) */
+  neighbourRange: 2,
   togetherMax: 4,
   togetherCourage: 0.25,
   gulpSeconds: 1.2,

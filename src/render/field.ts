@@ -371,11 +371,16 @@ export class FieldRenderer {
       if (stat && stat.spot > 0) this.ring(ctx, sp.x * T + 8, sp.y * T + 10, (stat.spot + 0.5) * T, '#9cc6e6', 0.4);
     }
     if (view.targets) {
-      const pulse = reduce ? 0.6 : 0.45 + 0.25 * Math.sin(t * 5);
+      // a slow, gentle glow (well under one pulse a second)
+      const pulse = reduce ? 0.8 : 0.65 + 0.25 * Math.sin(t * 4);
       for (const id of view.targets) {
         const sp = run.map.spots[id]!;
+        const c = view.merges?.has(id) ? '#f6d55c' : '#b8f0c8';
+        ctx.globalAlpha = pulse * 0.22;
+        ctx.fillStyle = c;
+        ctx.fillRect(sp.x * T + 1, sp.y * T + 4, 14, 12);
         ctx.globalAlpha = pulse;
-        ctx.strokeStyle = view.merges?.has(id) ? '#f6d55c' : '#8fcfa8';
+        ctx.strokeStyle = c;
         ctx.lineWidth = 1;
         ctx.strokeRect(sp.x * T + 1.5, sp.y * T + 4.5, 13, 11);
         ctx.globalAlpha = 1;

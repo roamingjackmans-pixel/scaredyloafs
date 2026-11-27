@@ -68,7 +68,7 @@ export function parseMap(level: LevelDef): MapInfo {
       else if (c === 'L') lanterns.push({ x, y });
     }
   for (const s of spots)
-    for (const o of spots) if (o !== s && Math.abs(o.x - s.x) <= 1 && Math.abs(o.y - s.y) <= 1) s.neighbours.push(o.id);
+    for (const o of spots) if (o !== s && Math.abs(o.x - s.x) <= B.neighbourRange && Math.abs(o.y - s.y) <= B.neighbourRange) s.neighbours.push(o.id);
 
   const isPath = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < w && y < h && PATH_CHARS.has(chars[y]![x]!);
   const routes: Route[] = [];
