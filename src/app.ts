@@ -1,0 +1,172 @@
+// The app: profile and saves, the frame loop (full rate while playing, slower when paused or idle, nothing when
+// hidden), settings applied live, and the screens. Saves every few seconds and whenever the page hides.
+import { audio } from './audio/audio';
+import { B } from './data/balance';
+import { RESEARCH_BY_ID } from './data/research';
+import { tickResearch } from './core/meta';
+import type { Profile } from './core/profile';
+import { requestPersist, SaveSystem } from './core/save';
+import { h, Layers } from './ui/dom';
+
+export interface Screen {
+  el: HTMLElement;
+  /** advance (real seconds) */
+  update?(dt: number): void;
+  /** draw; return true while something is moving (full frame rate) */
+  render?(dt: number): boolean;
+  resize?(): void;
+  key?(e: KeyboardEvent): boolean;
+  leave?(): void;
+  /** the page lost focus or was hidden */
+  blur?(): void;
+  /** saveable state changed (mid-run) */
+  persist?(): void;
+}
+
+export class App {
+  root: HTMLElement;
+  sceneEl: HTMLElement;
+  uiEl: HTMLElement;
+  layers: Layers;
+  saves = new SaveSystem();
+  profile!: Profile;
+  screen: Screen | null = null;
+  private last = 0;
+  private acc = 0;
+  private saveT = 0;
+  private researchT = 0;
+  private frameSkip = 0;
+  private dimEl: HTMLElement;
+  private playMs = 0;
+  awayFinished: string[] = [];
+  /** set by screens: draw at full rate */
+  busy = true;
+
+  constructor(root: HTMLElement) {
+    this.root = root;
+    this.sceneEl = h('div', { id: 'scene' });
+    this.uiEl = h('div', { id: 'ui', style: 'position:absolute;inset:0;pointer-events:none' });
+    this.dimEl = h('div', { id: 'dim' });
+    root.append(this.sceneEl, this.uiEl, this.dimEl);
+    this.layers = new Layers(root);
+  }
+
+  boot(): void {
+    document.getElementById('boot')?.remove();
+    this.profile = this.saves.load();
+    const now = Date.now();
+    this.awayFinished = tickResearch(this.profile, now);
+    this.profile.lastVisit = now;
+    this.applySettings();
+    // the IndexedDB mirror rescues a save when localStorage was cleared on its own
+    if (this.saves.loadedFrom === 'new')
+      void this.saves.loadMirror().then((p) => {
+        if (p && p.totals.runs > 0 && this.profile.totals.runs === 0) {
+          this.profile = p;
+          this.applySettings();
+          this.layers.toast('Your save was restored from a backup copy.', '', 4);
+          this.onProfileReplaced?.();
+        }
+      });
+    window.addEventListener('resize', () => this.screen?.resize?.());
+    window.visualViewport?.addEventListener('resize', () => this.screen?.resize?.());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.hidden();
+      else this.shown();
+    });
+    window.addEventListener('blur', () => this.screen?.blur?.());
+    window.addEventListener('pagehide', () => this.saveNow());
+    window.addEventListener('beforeunload', () => this.saveNow());
+    window.addEventListener('keydown', (e) => {
+      if ((e.target as HTMLElement)?.tagName === 'TEXTAREA' || (e.target as HTMLElement)?.tagName === 'INPUT') return;
+      if (this.screen?.key?.(e)) e.preventDefault();
+      else if (e.key === 'Escape' && this.layers.closeTop()) e.preventDefault();
+    });
+    requestAnimationFrame((t) => this.frame(t));
+  }
+
+  onProfileReplaced?: () => void;
+
+  show(s: Screen): void {
+    this.screen?.leave?.();
+    this.layers.closeAll();
+    while (this.sceneEl.firstChild) this.sceneEl.removeChild(this.sceneEl.firstChild);
+    this.uiEl.innerHTML = '';
+    this.screen = s;
+    this.uiEl.appendChild(s.el);
+    s.resize?.();
+    this.busy = true;
+  }
+
+  private frame(t: number): void {
+    requestAnimationFrame((n) => this.frame(n));
+    const dt = Math.min(0.1, Math.max(0, (t - (this.last || t)) / 1000));
+    this.last = t;
+    if (document.hidden) return;
+    this.playMs += dt * 1000;
+    // slower drawing when nothing is moving: about 20 frames a second
+    if (!this.busy) {
+      this.acc += dt;
+      if (++this.frameSkip < 3) return;
+      this.frameSkip = 0;
+    }
+    const step = this.busy ? dt : Math.min(0.1, this.acc + dt);
+    this.acc = 0;
+    this.screen?.update?.(step);
+    this.busy = this.screen?.render?.(step) ?? false;
+    this.saveT += step;
+    if (this.saveT >= B.autosaveSeconds) {
+      this.saveT = 0;
+      this.saveNow();
+    }
+    this.researchT += step;
+    if (this.researchT >= 1) {
+      this.researchT = 0;
+      const done = tickResearch(this.profile);
+      for (const id of done) this.layers.toast(`Research done: ${RESEARCH_BY_ID[id]?.name ?? id}`, 'combo', 3);
+      if (done.length) this.onResearchDone?.();
+    }
+  }
+
+  onResearchDone?: () => void;
+
+  saveNow(): void {
+    if (!this.profile) return;
+    this.screen?.persist?.();
+    this.saves.save(this.profile, Date.now(), this.playMs);
+    this.playMs = 0;
+    if (!this.profile.seen.persistAsked) {
+      this.profile.seen.persistAsked = true;
+      void requestPersist();
+    }
+  }
+
+  private hidden(): void {
+    this.screen?.blur?.();
+    this.saveNow();
+    audio.suspend();
+  }
+
+  private shown(): void {
+    audio.resume();
+    this.last = 0;
+    const done = tickResearch(this.profile);
+    if (done.length) {
+      this.layers.toast(`While you were away the Schoolhouse finished: ${done.map((d) => RESEARCH_BY_ID[d]?.name ?? d).join(', ')}`, 'combo', 4);
+      this.onResearchDone?.();
+    }
+  }
+
+  applySettings(): void {
+    const s = this.profile.settings;
+    const html = document.documentElement;
+    html.style.setProperty('--text', String(s.textSize));
+    html.dataset.palette = s.palette;
+    html.classList.toggle('reduce', s.reducedMotion);
+    this.dimEl.style.opacity = String(Math.max(0, Math.min(0.6, 1 - s.brightness)) + (s.palette === 'night' ? 0.08 : 0));
+    audio.vol = { music: s.music, sfx: s.sfx, ambience: s.ambience };
+    audio.mono = s.mono;
+    audio.apply();
+    this.screen?.resize?.();
+  }
+}

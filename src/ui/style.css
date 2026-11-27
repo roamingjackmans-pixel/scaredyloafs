@@ -117,6 +117,18 @@ input[type='text'] {
   touch-action: none;
 }
 
+/* the UI layer lets taps through to the canvas except on its own controls */
+.btn,
+.bottombar,
+.sheet,
+.modal,
+.modal-back,
+.story,
+.card,
+.chip {
+  pointer-events: auto;
+}
+
 /* ---- buttons */
 .btn {
   appearance: none;
@@ -456,6 +468,10 @@ canvas.pic.sm {
   width: 32px;
   height: 32px;
 }
+canvas.pic.crew {
+  width: min(64px, 17vw);
+  height: min(64px, 17vw);
+}
 canvas.pic.lg {
   width: 72px;
   height: 72px;
@@ -514,6 +530,7 @@ canvas.pic.lg {
 
 /* ---- screens */
 .screen {
+  pointer-events: auto;
   position: absolute;
   inset: 0;
   overflow-y: auto;

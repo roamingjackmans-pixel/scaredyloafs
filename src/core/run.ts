@@ -186,7 +186,7 @@ export class Run {
   private twists = new Map<TwistKind, number>();
   private runMods: Map<RunStat, { x: number; a: number }> = new Map();
   private env!: StatEnv;
-  private lanterns: { x: number; y: number }[] = [];
+  lanterns: { x: number; y: number }[] = [];
   private autoT = 0;
   private shadowDir = new Map<number, { dx: number; dy: number; len: number } | null>();
 
@@ -386,6 +386,8 @@ export class Run {
 
   /** current wave's nerve curve position */
   curvePos(wave: number): number {
+    // FlashGames runs use the first level's curve on any map, so the day's 15 minutes are fair for everyone
+    if (this.s.setup.flash?.includes('flat')) return wave - 1;
     return levelOffset(levelIndex(this.level.id)) + wave - 1;
   }
 
@@ -393,7 +395,7 @@ export class Run {
     const def = PREDATOR_BY_ID[kind]!;
     const star = this.s.setup.star > 0 ? this.level.stars[this.s.setup.star - 1]!.nerve : 1;
     const brave = this.twist('brave') ?? 1;
-    const tune = (this.level.tune ?? 1) * (LEVEL_TUNE[this.level.id] ?? 1);
+    const tune = this.s.setup.flash?.includes('flat') ? (LEVEL_TUNE['l1'] ?? 1) * 1.6 : (this.level.tune ?? 1) * (LEVEL_TUNE[this.level.id] ?? 1);
     const flash = this.s.setup.flash?.includes('brave') ? 1.6 : 1;
     const warm = wave >= B.warmup.waves ? 1 : B.warmup.from + ((1 - B.warmup.from) * (wave - 1)) / (B.warmup.waves - 1);
     return B.nerveBase * def.nerve * Math.pow(B.nerveGrowth, this.curvePos(wave)) * star * brave * tune * this.stat('predNerve').x * flash * warm;

@@ -21,6 +21,10 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Attrs |
   return el;
 }
 
+export function put(el: Node, ...kids: Child[]): void {
+  append(el, kids);
+}
+
 function append(el: Node, kids: Child[]): void {
   for (const k of kids) {
     if (k === null || k === undefined || k === false) continue;

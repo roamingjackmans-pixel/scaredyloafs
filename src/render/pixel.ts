@@ -223,3 +223,16 @@ export function drawText(ctx: CanvasRenderingContext2D, s: string, x: number, y:
   if (outline) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) draw(ox, oy, outline);
   draw(0, 0, color);
 }
+
+/**
+ * How big to draw a W×H pixel scene in a box. Whole device pixels per art pixel when that fills the box well (crisp);
+ * when it would waste a lot of room (low-density screens), fill the box and let the browser upscale with nearest
+ * neighbour (pixelated) from the next whole scale up.
+ */
+export function fitScale(box: { w: number; h: number }, dpr: number, W: number, H: number): { s: number; cssW: number; cssH: number } {
+  const fit = Math.min((box.w * dpr) / W, (box.h * dpr) / H);
+  const whole = Math.max(1, Math.floor(fit));
+  if (fit / whole <= 1.18 || fit < 1) return { s: whole, cssW: (W * whole) / dpr, cssH: (H * whole) / dpr };
+  const s = Math.max(1, Math.ceil(fit));
+  return { s, cssW: (W * fit) / dpr, cssH: (H * fit) / dpr };
+}

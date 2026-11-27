@@ -1,0 +1,695 @@
+// Draws a run: the level, shadows (each stack's own silhouette stretched along the light), wobbly stacks, predators,
+// thrown things, sound rings, hearts, stampede dust, night, fog and blizzard. Everything is drawn at the field's pixel
+// resolution (192×256) and scaled up by a whole number, so pixels stay crisp.
+import { B } from '../data/balance';
+import { REGION_BY_ID } from '../data/levels';
+import { SPECIES_BY_ID } from '../data/species';
+import type { Settings } from '../core/profile';
+import type { Run, RunEvent } from '../core/run';
+import { topOf } from '../core/stats';
+import { drawText, fitScale, makeCanvas, noise, textWidth } from './pixel';
+import { critterCanvas, critterSilhouette, type Pose } from './sprites/critters';
+import { bigOneCanvas, predatorCanvas, type PredPose } from './sprites/predators';
+import { bamboo, grassFront, lantern, levelBackground } from './sprites/world';
+
+const T = B.tile;
+const W = B.cols * T;
+const H = B.rows * T;
+const STEP = 9; // pixels between critters in a stack
+
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  max: number;
+  kind: 'dust' | 'heart' | 'star' | 'spark' | 'note' | 'wisp' | 'crumb' | 'snow' | 'sweat' | 'bang' | 'z' | 'leaf' | 'bee';
+  color: string;
+}
+
+interface Shot {
+  sx: number;
+  sy: number;
+  uid: number;
+  t: number;
+  dur: number;
+  sp: string;
+}
+
+interface Ring {
+  x: number;
+  y: number;
+  r: number;
+  t: number;
+  dur: number;
+  color: string;
+}
+
+interface Pop {
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  t: number;
+}
+
+export interface FieldView {
+  selected: number | null;
+  targets: Set<number> | null;
+  /** spots that would merge */
+  merges: Set<number> | null;
+  hover: number | null;
+  showRanges: boolean;
+}
+
+export class FieldRenderer {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  buf: HTMLCanvasElement;
+  bctx: CanvasRenderingContext2D;
+  scale = 1;
+  cssH = 0;
+  offX = 0;
+  offY = 0;
+  private bg: HTMLCanvasElement | null = null;
+  private front: HTMLCanvasElement | null = null;
+  private run: Run | null = null;
+  private parts: Particle[] = [];
+  private shots: Shot[] = [];
+  private rings: Ring[] = [];
+  private pops: Pop[] = [];
+  private actT = new Map<number, number>();
+  private arriveT = new Map<number, number>();
+  private mergeT = new Map<number, number>();
+  private gulpT = new Map<number, number>();
+  private celebrateT = 0;
+  private lastX = new Map<number, number>();
+  private face = new Map<number, boolean>();
+  private silCache = new Map<string, HTMLCanvasElement>();
+  private waterTiles: [number, number][] = [];
+  private gates: [number, number, number][] = [];
+  private time = 0;
+  settings: Settings | null = null;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d')!;
+    this.buf = makeCanvas(W, H);
+    this.bctx = this.buf.getContext('2d')!;
+  }
+
+  setRun(run: Run): void {
+    this.run = run;
+    const region = REGION_BY_ID[run.level.region]!;
+    this.bg = levelBackground(run.level, run.map, region.palette, region.id);
+    this.front = run.map.chars.some((r) => r.includes('G')) ? grassFront(run.map, region.palette, 3) : null;
+    this.waterTiles = [];
+    this.gates = [];
+    for (let y = 0; y < run.map.h; y++)
+      for (let x = 0; x < run.map.w; x++) {
+        const c = run.map.chars[y]![x]!;
+        if (c === '~' || c === 'w') this.waterTiles.push([x, y]);
+        if (c === 'B') this.gates.push([x, y, x < run.map.w / 2 ? 0 : 1]);
+      }
+    this.parts = [];
+    this.shots = [];
+    this.rings = [];
+    this.pops = [];
+    this.silCache.clear();
+  }
+
+  /** fit the field into a box (CSS px) with whole-number device-pixel scaling */
+  resize(box: { x: number; y: number; w: number; h: number }, dpr: number, alignTop = false): void {
+    const { s, cssW, cssH } = fitScale(box, dpr, W, H);
+    this.scale = s;
+    const cw = W * s;
+    const ch = H * s;
+    if (this.canvas.width !== cw || this.canvas.height !== ch) {
+      this.canvas.width = cw;
+      this.canvas.height = ch;
+    }
+    this.offX = box.x + (box.w - cssW) / 2;
+    this.offY = alignTop ? box.y : box.y + (box.h - cssH) / 2;
+    this.cssH = cssH;
+    this.canvas.style.width = `${cssW}px`;
+    this.canvas.style.height = `${cssH}px`;
+    this.canvas.style.left = `${this.offX}px`;
+    this.canvas.style.top = `${this.offY}px`;
+  }
+
+  /** client (CSS px) → field tile coordinates */
+  toTile(clientX: number, clientY: number): { x: number; y: number } {
+    const r = this.canvas.getBoundingClientRect();
+    return { x: ((clientX - r.left) / r.width) * B.cols, y: ((clientY - r.top) / r.height) * B.rows };
+  }
+
+  /** field tile coordinates → client CSS px */
+  toClient(tx: number, ty: number): { x: number; y: number } {
+    const r = this.canvas.getBoundingClientRect();
+    return { x: r.left + (tx / B.cols) * r.width, y: r.top + (ty / B.rows) * r.height };
+  }
+
+  /** the spot a tap means: the stack drawn there, or the nearest spot within reach of a thumb */
+  spotAt(tx: number, ty: number, run: Run): number | null {
+    let best: number | null = null;
+    let bd = 1.45;
+    for (const sp of run.map.spots) {
+      const st = run.s.stacks[sp.id];
+      const h = st ? st.members.length : 0;
+      // a stack's sprite rises above its spot: count taps on it
+      const topY = sp.y + 0.5 - (h > 1 ? ((h - 1) * STEP) / T : 0);
+      const dy = ty < topY ? topY - ty : ty > sp.y + 1 ? ty - (sp.y + 1) : 0;
+      const dx = Math.abs(tx - (sp.x + 0.5));
+      const d = Math.hypot(dx, dy);
+      if (d < bd) {
+        bd = d;
+        best = sp.id;
+      }
+    }
+    return best;
+  }
+
+  // ------------------------------------------------------------------------------------------------ events
+
+  consume(events: RunEvent[], run: Run): void {
+    const pmul = this.settings?.particles ?? 0.8;
+    const n = (k: number): number => Math.max(0, Math.round(k * pmul));
+    const spotXY = (spot: number): { x: number; y: number } => {
+      const sp = run.map.spots[spot]!;
+      const h = run.s.stacks[spot]?.members.length ?? 1;
+      return { x: sp.x * T + 8, y: sp.y * T + 14 - (h - 1) * STEP - 8 };
+    };
+    const predXY = (uid: number): { x: number; y: number } | null => {
+      const p = run.s.preds.find((q) => q.uid === uid);
+      return p ? { x: p.x * T, y: p.y * T - 8 } : null;
+    };
+    for (const e of events) {
+      switch (e.t) {
+        case 'act': {
+          const spot = e.spot as number;
+          this.actT.set(spot, this.time);
+          const c = spotXY(spot);
+          if (e.type === 'loud') this.rings.push({ x: c.x, y: c.y + 4, r: (e.r as number) * T, t: this.time, dur: 0.4, color: '#f2994a' });
+          if (e.type === 'startle') {
+            const p = predXY(e.uid as number);
+            if (p) this.burst(p.x, p.y - 6, n(1), 'bang', '#f2d35b');
+          }
+          if (e.type === 'aww') {
+            const p = predXY(e.uid as number);
+            if (p) this.burst(p.x, p.y - 2, n(3), 'heart', '#f59ac0');
+          }
+          break;
+        }
+        case 'throw': {
+          const spot = e.spot as number;
+          this.actT.set(spot, this.time);
+          const c = spotXY(spot);
+          const from = e.from ? predXY(e.from as number) : null;
+          this.shots.push({ sx: from?.x ?? c.x, sy: from?.y ?? c.y, uid: e.uid as number, t: this.time, dur: 0.32, sp: e.sp as string });
+          break;
+        }
+        case 'arrive':
+          this.arriveT.set(e.uid as number, this.time);
+          break;
+        case 'merge': {
+          this.mergeT.set(e.uid as number, this.time);
+          const c = spotXY(e.spot as number);
+          this.burst(c.x, c.y, n(8), 'spark', '#fff3b0');
+          break;
+        }
+        case 'bonk': {
+          const c = spotXY(e.spot as number);
+          this.burst(c.x, c.y, n(2), 'star', '#f6d55c');
+          break;
+        }
+        case 'scare': {
+          const p = run.s.preds.find((q) => q.uid === e.uid);
+          if (p) {
+            this.burst(p.x * T, p.y * T - 10, n(1), 'bang', '#ffffff');
+            this.burst(p.x * T, p.y * T, n(4), 'dust', '#e8dcc6');
+            const pops = this.settings?.pops ?? 'all';
+            const link = e.link as number;
+            if (pops === 'all' || (pops === 'few' && (link >= 2 || (e.boss as number) > 0))) {
+              this.pops.push({ x: p.x * T, y: p.y * T - 14, text: link >= 2 ? `×${link + 1}` : `+${e.berries}`, color: link >= 2 ? '#f6d55c' : '#f59ac0', t: this.time });
+            }
+          }
+          break;
+        }
+        case 'bump': {
+          const p = run.s.preds.find((q) => q.uid === e.uid);
+          if (p) this.burst(p.x * T, p.y * T - 6, n(3), 'star', '#f6d55c');
+          break;
+        }
+        case 'eat': {
+          const p = run.s.preds.find((q) => q.uid === e.uid);
+          if (p) this.burst(p.x * T, p.y * T, n(5), 'crumb', '#d9a86a');
+          break;
+        }
+        case 'gulp':
+          this.gulpT.set(e.spot as number, this.time);
+          break;
+        case 'grumble': {
+          const p = predXY(e.uid as number);
+          if (p) this.burst(p.x, p.y - 8, n(3), 'note', '#c9bba5');
+          break;
+        }
+        case 'cleared':
+          this.celebrateT = this.time;
+          break;
+        case 'dig': {
+          const p = predXY(e.uid as number);
+          if (p) this.burst(p.x, p.y + 6, n(5), 'dust', '#a6744a');
+          break;
+        }
+        case 'bigfriend':
+          for (const q of run.s.preds) if (q.state === 0) this.burst(q.x * T, q.y * T - 10, n(2), e.kind === 'yawn' ? 'z' : 'star', '#ffffff');
+          break;
+      }
+    }
+  }
+
+  private burst(x: number, y: number, count: number, kind: Particle['kind'], color: string): void {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = kind === 'spark' ? 30 : kind === 'dust' ? 12 : kind === 'crumb' ? 25 : 8;
+      this.parts.push({
+        x, y,
+        vx: Math.cos(a) * sp * (0.4 + Math.random() * 0.6),
+        vy: kind === 'heart' || kind === 'note' || kind === 'z' ? -14 - Math.random() * 8 : Math.sin(a) * sp * (0.4 + Math.random() * 0.6) - (kind === 'crumb' ? 15 : 0),
+        life: 0,
+        max: kind === 'bang' ? 0.45 : kind === 'heart' || kind === 'note' || kind === 'z' ? 1 : 0.6,
+        kind,
+        color,
+      });
+    }
+    if (this.parts.length > 400) this.parts.splice(0, this.parts.length - 400);
+  }
+
+  // ------------------------------------------------------------------------------------------------ drawing
+
+  private stackSilhouette(members: { sp: string; lv: number }[]): HTMLCanvasElement {
+    const key = members.map((m) => m.sp).join(',');
+    let c = this.silCache.get(key);
+    if (c) return c;
+    const h = members.length;
+    c = makeCanvas(16, 16 + (h - 1) * STEP);
+    const ctx = c.getContext('2d')!;
+    members.forEach((m, i) => ctx.drawImage(critterSilhouette(m.sp, i === h - 1 ? 'idle0' : 'stacked', '#000000'), 0, c!.height - 16 - i * STEP));
+    this.silCache.set(key, c);
+    return c;
+  }
+
+  render(dt: number, view: FieldView, paused: boolean): void {
+    const run = this.run;
+    if (!run || !this.bg) return;
+    if (!paused) this.time += dt;
+    const t = this.time;
+    const ctx = this.bctx;
+    const reduce = !!this.settings?.reducedMotion;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(this.bg, 0, 0);
+    const region = REGION_BY_ID[run.level.region]!;
+    // water shimmer
+    const wl = region.palette.waterLight;
+    for (const [x, y] of this.waterTiles) {
+      const ph = Math.floor(t * 1.5 + noise(x, y, 4) * 4) % 4;
+      ctx.fillStyle = wl;
+      ctx.fillRect(x * T + 2 + ph * 3, y * T + 4 + (ph % 2) * 6, 3, 1);
+    }
+    // bamboo gates: the closed side grows bamboo
+    if (this.gates.length && run.twist('bamboo')) {
+      const open = run.gatePhase();
+      for (const [x, y, g] of this.gates) if (g !== open) bamboo(ctx, x * T, y * T, region.palette, x * 7 + y, 0.4);
+    }
+
+    // shadows
+    const gust = run.s.effects.gust;
+    for (const st of run.s.stacks) {
+      if (!st) continue;
+      const sh = run.shadowOf(st.spot);
+      if (!sh) continue;
+      const stat = run.stats.get(st.spot);
+      const sil = this.stackSilhouette(st.members);
+      const sp = run.map.spots[st.spot]!;
+      const fx = sp.x * T + 8;
+      const fy = sp.y * T + 14;
+      const lenPx = sh.len * T;
+      const widPx = Math.max(10, sh.wid * T + 4);
+      const sy = lenPx / sil.height;
+      const sx = widPx / sil.width;
+      const px = -sh.dy;
+      const py = sh.dx;
+      ctx.setTransform(px * sx, py * sx, -sh.dx * sy, -sh.dy * sy, fx - px * (sil.width / 2) * sx + sh.dx * sil.height * sy, fy - py * (sil.width / 2) * sx + sh.dy * sil.height * sy);
+      ctx.globalAlpha = stat?.type === 'spooky' ? 0.42 : 0.22;
+      ctx.drawImage(sil, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      // Spooky wisps drift in the shadow
+      if (stat?.type === 'spooky' && !paused && Math.random() < 0.06 * (this.settings?.particles ?? 0.8)) {
+        const d = Math.random() * lenPx;
+        this.parts.push({ x: fx + sh.dx * d, y: fy + sh.dy * d, vx: 0, vy: -6, life: 0, max: 0.9, kind: 'wisp', color: '#b9a2fa' });
+      }
+    }
+    void gust;
+
+    // ranges and targets
+    if (view.selected !== null) {
+      const sp = run.map.spots[view.selected]!;
+      const stat = run.stats.get(view.selected);
+      if (stat && view.showRanges && stat.type !== 'spooky') this.ring(ctx, sp.x * T + 8, sp.y * T + 10, stat.reach * T, '#fff3c4', 0.5);
+      if (stat && stat.spot > 0) this.ring(ctx, sp.x * T + 8, sp.y * T + 10, (stat.spot + 0.5) * T, '#9cc6e6', 0.4);
+    }
+    if (view.targets) {
+      const pulse = reduce ? 0.6 : 0.45 + 0.25 * Math.sin(t * 5);
+      for (const id of view.targets) {
+        const sp = run.map.spots[id]!;
+        ctx.globalAlpha = pulse;
+        ctx.strokeStyle = view.merges?.has(id) ? '#f6d55c' : '#8fcfa8';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sp.x * T + 1.5, sp.y * T + 4.5, 13, 11);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // entities, sorted by y
+    type Ent = { y: number; draw: () => void };
+    const ents: Ent[] = [];
+    const lone = new Set<number>();
+    for (const [spot, st] of run.stats) if (st.neighbours === 0) lone.add(spot);
+    const cel = t - this.celebrateT < 1.2 && this.celebrateT > 0;
+    for (const st of run.s.stacks) {
+      if (!st) continue;
+      const sp = run.map.spots[st.spot]!;
+      ents.push({
+        y: sp.y * T + 14,
+        draw: () => this.drawStack(ctx, st.spot, st.members, sp.x * T + 8, sp.y * T + 14, t, view.selected === st.spot, lone.has(st.spot), cel, reduce, run),
+      });
+    }
+    for (const p of run.s.preds) {
+      if (p.state === 2) continue;
+      ents.push({ y: p.y * T, draw: () => this.drawPred(ctx, p, t, reduce) });
+    }
+    ents.sort((a, b) => a.y - b.y);
+    for (const e of ents) e.draw();
+    if (this.front) ctx.drawImage(this.front, 0, 0);
+
+    // projectiles
+    this.shots = this.shots.filter((s) => t - s.t < s.dur);
+    for (const s of this.shots) {
+      const p = run.s.preds.find((q) => q.uid === s.uid);
+      if (!p) continue;
+      const k = (t - s.t) / s.dur;
+      const ex = p.x * T;
+      const ey = p.y * T - 8;
+      const x = s.sx + (ex - s.sx) * k;
+      const y = s.sy + (ey - s.sy) * k - Math.sin(k * Math.PI) * 10;
+      this.drawShot(ctx, s.sp, x, y);
+    }
+    // rings
+    this.rings = this.rings.filter((r) => t - r.t < r.dur);
+    for (const r of this.rings) {
+      const k = (t - r.t) / r.dur;
+      this.ring(ctx, r.x, r.y, r.r * (0.3 + 0.7 * k), r.color, 0.7 * (1 - k));
+    }
+    // particles
+    if (!paused) for (const p of this.parts) {
+      p.life += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.kind === 'crumb' || p.kind === 'dust') p.vy += 40 * dt;
+      if (p.kind === 'snow') p.vy = 10;
+    }
+    this.parts = this.parts.filter((p) => p.life < p.max && p.y < H + 10);
+    for (const p of this.parts) this.drawPart(ctx, p);
+    // weather
+    this.weather(ctx, run, dt, paused, t);
+    // number pops
+    this.pops = this.pops.filter((p) => t - p.t < 0.9);
+    for (const p of this.pops) {
+      const k = (t - p.t) / 0.9;
+      ctx.globalAlpha = 1 - k * k;
+      drawText(ctx, p.text, Math.round(p.x - textWidth(p.text) / 2), Math.round(p.y - k * 8), p.color, '#2a1f1a');
+      ctx.globalAlpha = 1;
+    }
+
+    // to the screen
+    const out = this.ctx;
+    out.imageSmoothingEnabled = false;
+    out.drawImage(this.buf, 0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  private ring(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number): void {
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    const n = Math.max(12, Math.round(r * 1.6));
+    for (let i = 0; i < n; i++) {
+      if (i % 2) continue;
+      const a = (i / n) * Math.PI * 2;
+      ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.85), 1, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  private drawStack(ctx: CanvasRenderingContext2D, spot: number, members: { uid: number; sp: string; lv: number; wild?: boolean }[], fx: number, fy: number, t: number, selected: boolean, lone: boolean, celebrate: boolean, reduce: boolean, run: Run): void {
+    const h = members.length;
+    const act = t - (this.actT.get(spot) ?? -9) < 0.25;
+    const gulp = t - (this.gulpT.get(spot) ?? -9) < 1;
+    const phase = spot * 1.37;
+    const sway = reduce ? 0 : Math.sin(t * 1.6 + phase) * 0.35 + Math.sin(t * 2.7 + phase * 2) * 0.15;
+    if (selected) {
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = '#fff3c4';
+      ctx.fillRect(fx - 7, fy, 14, 2);
+      ctx.globalAlpha = 1;
+    }
+    for (let i = 0; i < h; i++) {
+      const m = members[i]!;
+      const isTop = i === h - 1;
+      let pose: Pose = isTop ? 'idle0' : 'stacked';
+      const ph = (m.uid * 0.37) % 1;
+      if (isTop) {
+        const k = (t * 1.6 + ph) % 1;
+        pose = k < 0.5 ? 'idle0' : 'idle1';
+        if ((t * 0.31 + ph) % 1 < 0.04) pose = 'blink';
+        if (act) pose = 'action';
+        if (celebrate) pose = 'celebrate';
+        if (lone && (t * 0.2 + ph) % 1 < 0.25) pose = 'nervous';
+      }
+      if (gulp) pose = 'nervous';
+      // arrival: drop in, squash, maybe trip
+      const at = this.arriveT.get(m.uid);
+      let dy = 0;
+      let rot = 0;
+      let sq = 1;
+      if (at !== undefined && !reduce) {
+        const k = t - at;
+        if (k < 0.3) dy = -26 * (1 - k / 0.3) * (1 - k / 0.3);
+        else if (k < 0.42) sq = 0.8;
+        else if (k < 1.1 && m.uid % 4 === 0) rot = Math.PI / 2 * (k < 0.8 ? 1 : (1.1 - k) / 0.3);
+        if (k > 2) this.arriveT.delete(m.uid);
+      }
+      const mt = this.mergeT.get(m.uid);
+      if (mt !== undefined) {
+        const k = t - mt;
+        if (k < 0.3) sq = 1 + 0.35 * (1 - k / 0.3);
+        else this.mergeT.delete(m.uid);
+      }
+      const ox = Math.round(sway * i * i * 0.5 + (gulp && !reduce ? Math.sin(t * 40) * 0.6 : 0));
+      const x = fx - 8 + ox;
+      const y = fy - 16 - i * STEP + Math.round(dy);
+      const img = critterCanvas(m.sp, pose, undefined, !!m.wild);
+      if (rot || sq !== 1) {
+        ctx.save();
+        ctx.translate(x + 8, y + 16);
+        ctx.rotate(rot);
+        ctx.scale(sq < 1 ? 1.15 : sq, sq);
+        ctx.drawImage(img, -8, -16);
+        ctx.restore();
+      } else ctx.drawImage(img, x, y);
+      if (m.lv > 1) {
+        const s = String(m.lv);
+        drawText(ctx, s, x + 13, y + 8, '#fff3b0', '#3a2a1a');
+      }
+    }
+    void run;
+  }
+
+  private drawPred(ctx: CanvasRenderingContext2D, p: import('../core/run').Pred, t: number, reduce: boolean): void {
+    const prev = this.lastX.get(p.uid);
+    if (prev !== undefined && Math.abs(p.x - prev) > 0.002) this.face.set(p.uid, p.x < prev);
+    this.lastX.set(p.uid, p.x);
+    const flip = this.face.get(p.uid) ?? false;
+    const step = Math.floor((p.age * (p.state === 1 ? 8 : 4)) % 2);
+    let pose: PredPose = step ? 'walk1' : 'walk0';
+    if (p.state === 1) pose = step ? 'flee1' : 'flee0';
+    else if (p.freeze > 0) pose = 'scared';
+    else if (p.coo > 0) pose = 'sheepish';
+    else if (p.hidden) pose = 'sneak';
+    const img = p.boss === 2 ? bigOneCanvas(p.big!, pose, flip) : predatorCanvas(p.kind, pose, flip, p.boss === 1);
+    const x = Math.round(p.x * T - img.width / 2);
+    const bob = reduce ? 0 : p.state === 0 && p.freeze <= 0 && p.coo <= 0 ? step : 0;
+    const y = Math.round(p.y * T - img.height + 6 - bob);
+    if (p.under > 0) {
+      // a moving mound of earth
+      ctx.fillStyle = '#7a5236';
+      ctx.fillRect(Math.round(p.x * T) - 4, Math.round(p.y * T) + 2, 8, 3);
+      ctx.fillStyle = '#a6744a';
+      ctx.fillRect(Math.round(p.x * T) - 3, Math.round(p.y * T) + 1, 6, 2);
+      return;
+    }
+    ctx.globalAlpha = p.hidden ? 0.28 : 1;
+    if (p.tumble > 0 && !reduce) {
+      ctx.save();
+      ctx.translate(x + img.width / 2, y + img.height / 2);
+      ctx.rotate((1 - p.tumble / 0.6) * Math.PI * 2 * (flip ? -1 : 1));
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      ctx.restore();
+    } else ctx.drawImage(img, x, y);
+    ctx.globalAlpha = 1;
+    // a little nerve bar once it has been rattled
+    if (p.state === 0 && !p.hidden && p.nerve < p.max) {
+      const w = p.boss ? 20 : 12;
+      const bx = Math.round(p.x * T - w / 2);
+      const by = y - 3;
+      ctx.fillStyle = '#2a1f1a';
+      ctx.fillRect(bx - 1, by - 1, w + 2, 3);
+      ctx.fillStyle = '#e8dcc6';
+      ctx.fillRect(bx, by, Math.max(1, Math.round((w * Math.max(0, p.nerve)) / p.max)), 1);
+    }
+    if (p.slows.length && p.state === 0) {
+      ctx.fillStyle = '#9cd3f0';
+      ctx.fillRect(Math.round(p.x * T) + 5, y + 4 + Math.floor(t * 4) % 3, 1, 2);
+    }
+    if (p.state === 1 && Math.random() < 0.35 * (this.settings?.particles ?? 0.8)) this.parts.push({ x: p.x * T, y: p.y * T + 2, vx: 0, vy: -4, life: 0, max: 0.5, kind: 'dust', color: '#e8dcc6' });
+  }
+
+  private drawShot(ctx: CanvasRenderingContext2D, sp: string, x: number, y: number): void {
+    const X = Math.round(x);
+    const Y = Math.round(y);
+    const kinds: Record<string, [string, string]> = {
+      raccoon: ['#e8c48f', '#f59ac0'],
+      otter: ['#f6efe6', '#e8a0b8'],
+      chipmunk: ['#a6744a', '#6a4a2a'],
+      hamster: ['#3a3030', '#f3ead8'],
+    };
+    const [a, b] = kinds[sp] ?? ['#e8c48f', '#f59ac0'];
+    ctx.fillStyle = '#2a1f1a';
+    ctx.fillRect(X - 2, Y - 1, 5, 3);
+    ctx.fillRect(X - 1, Y - 2, 3, 5);
+    ctx.fillStyle = a;
+    ctx.fillRect(X - 1, Y - 1, 3, 2);
+    ctx.fillStyle = b;
+    ctx.fillRect(X - 1, Y - 1, 3, 1);
+  }
+
+  private drawPart(ctx: CanvasRenderingContext2D, p: Particle): void {
+    const k = p.life / p.max;
+    const x = Math.round(p.x);
+    const y = Math.round(p.y);
+    ctx.globalAlpha = Math.max(0, 1 - k * k);
+    ctx.fillStyle = p.color;
+    switch (p.kind) {
+      case 'heart':
+        ctx.fillRect(x - 1, y, 1, 1);
+        ctx.fillRect(x + 1, y, 1, 1);
+        ctx.fillRect(x - 1, y + 1, 3, 1);
+        ctx.fillRect(x, y + 2, 1, 1);
+        break;
+      case 'star':
+        ctx.fillRect(x, y - 1, 1, 3);
+        ctx.fillRect(x - 1, y, 3, 1);
+        break;
+      case 'bang':
+        ctx.fillRect(x, y - 3, 1, 3);
+        ctx.fillRect(x, y + 1, 1, 1);
+        break;
+      case 'note':
+        ctx.fillRect(x, y - 2, 1, 3);
+        ctx.fillRect(x - 1, y + 1, 2, 1);
+        break;
+      case 'z':
+        ctx.fillRect(x - 1, y - 1, 3, 1);
+        ctx.fillRect(x, y, 1, 1);
+        ctx.fillRect(x - 1, y + 1, 3, 1);
+        break;
+      case 'dust':
+        ctx.fillRect(x - 1, y - 1, 2 + (k < 0.5 ? 1 : 0), 2);
+        break;
+      default:
+        ctx.fillRect(x, y, 1, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  private weather(ctx: CanvasRenderingContext2D, run: Run, dt: number, paused: boolean, t: number): void {
+    const pm = this.settings?.particles ?? 0.8;
+    const region = run.level.region;
+    if (!paused && (region === 'pinewood' || run.twist('blizzard')) && Math.random() < 0.6 * pm) {
+      const gust = run.s.effects.gust ? 3 : 1;
+      for (let i = 0; i < gust; i++) this.parts.push({ x: Math.random() * W, y: -2, vx: gust > 1 ? 30 : 4, vy: 10, life: 0, max: 30, kind: 'snow', color: '#ffffff' });
+    }
+    if (!paused && run.twist('hives') && Math.random() < 0.2 * pm) {
+      const hv = run.map.spots.filter((s) => s.terrain === 'hive');
+      const h = hv[Math.floor(Math.random() * hv.length)];
+      if (h) this.parts.push({ x: h.x * T + 5, y: h.y * T + 3, vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 0.5) * 6, life: 0, max: 0.8, kind: 'spark', color: '#f6c445' });
+    }
+    if (run.twist('fog')) {
+      ctx.fillStyle = '#e8efe9';
+      for (let i = 0; i < 4; i++) {
+        const x = ((t * 3 + i * 70) % (W + 120)) - 60;
+        const y = 30 + i * 60 + Math.sin(t * 0.3 + i) * 6;
+        ctx.globalAlpha = 0.16;
+        ctx.beginPath();
+        ctx.ellipse(x, y, 50, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (run.s.effects.gust) {
+      ctx.globalAlpha = 0.12;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+    if (run.night) {
+      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = '#141a3a';
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'lighter';
+      for (const l of run.lanterns) {
+        const cx = l.x * T + 8;
+        const cy = l.y * T + 4;
+        for (let k = 3; k >= 1; k--) {
+          ctx.globalAlpha = 0.06;
+          ctx.fillStyle = '#ffcf7a';
+          ctx.beginPath();
+          ctx.arc(cx, cy, k * 14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      for (const l of run.lanterns) if (run.map.chars[l.y]?.[l.x] !== 'L') lantern(ctx, l.x * T, l.y * T, true);
+    }
+    void dt;
+  }
+
+  /** where to draw DOM labels above a stack */
+  stackTop(run: Run, spot: number): { x: number; y: number } {
+    const sp = run.map.spots[spot]!;
+    const h = run.s.stacks[spot]?.members.length ?? 0;
+    return this.toClient(sp.x + 0.5, sp.y + 0.6 - (h * STEP) / T);
+  }
+
+  topSpecies(run: Run, spot: number): string | null {
+    const st = run.s.stacks[spot];
+    return st ? topOf(st.members).sp : null;
+  }
+
+  speciesName(sp: string): string {
+    return SPECIES_BY_ID[sp]?.name ?? sp;
+  }
+}
