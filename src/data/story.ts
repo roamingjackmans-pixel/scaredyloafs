@@ -215,7 +215,7 @@ export const CHATTER: ChatterDef[] = [
   { who: 'Spud', face: 'hedgehog', text: 'I curled up so hard I rolled down the hill. Nobody saw. Please don\'t tell anyone.' },
   { who: 'Rascal', face: 'raccoon', text: 'Stacking tip: whoever\'s on top decides how the stack scares. Whoever\'s at the bottom holds it up.' },
   { who: 'Sunny', face: 'quokka', text: 'Stacks standing next to each other feel braver. I feel braver next to you!' },
-  { who: 'Biscuit', face: 'puppy', text: 'When one runs away, it bumps into all the others! Bowling! But with bears!' },
+  { who: 'Biscuit', face: 'puppy', text: 'When one goes poof, it startles all the others! Bowling! But with bears!' },
   { who: 'Clover', face: 'bunny', text: 'Two of the same, on top, at the same level, squish into one bigger one. It tickles.' },
   { after: 'l1', who: 'Miso', face: 'cat', text: 'I sat on top of a puppy today. He didn\'t mind. Neither did I.' },
   { after: 'l1', who: 'Bramble', face: 'bramble', text: 'Honey buns, fresh from the oven! Well. Fresh from the bees.' },

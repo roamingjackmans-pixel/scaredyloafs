@@ -2,7 +2,7 @@
 
 A cozy, deep, endless tower defense about tiny, clumsy, adorable critters who defend their village from big hungry
 predators by climbing onto each other's shoulders to look big and scary. Predators are never hurt: they get scared
-off, yelp, and bolt back the way they came, bowling over the ones behind them. Scare off a level's Big One at wave 100
+off and vanish home in a puff that startles the ones next to them. Scare off a level's Big One at wave 100
 and it turns up at the village looking a little sheepish, and becomes a friend.
 
 Play it at **https://josephjackman.com/games/scaredyloafs/** — on a phone (portrait), tablet or desktop. It installs
@@ -16,8 +16,11 @@ moves between your PC and phone; the save on the device always comes first and s
 - **Five playstyles:** Sticky Trap (slow them down), Flurry (super-fast acts), Bulwark (hard to get past), Long
   Shadows and Cuddle Stampede, each built from four kinds of critter and kept within about 20% of each other.
 - **Collar charms:** random loot from every run (more for longer runs), Scrap to Starlight, up to three perks that
-  each suit a playstyle, sometimes with a downside. Keep or sell them on the run summary, hang them on your pets'
-  collars, and search a chest of up to 1000 ("defense", "quokka attacks faster").
+  each suit a playstyle, sometimes with a downside. Keep or sell them on the run summary; your team wears four at
+  once; search a chest of up to 1000 ("defense", "quokka attacks faster").
+- **Picnic Plates:** the Pantry's card game. Serve snack cards for combos with critter pals; tickets from runs.
+- **Easy to learn:** every number explains itself (hover or hold), a ten-wave tutorial, and a village that grows one
+  building at a time.
 - **Between runs:** the Workshop, the Schoolhouse (research that keeps going while the game is closed), the Nursery
   (named critters and visitors), the Lookout Tree, the Field Journal (46 hidden combos, no hints), the garden, pantry
   sorting, brushing critters, decorating and town styles.

@@ -194,19 +194,11 @@ function spend(p: Profile, bot: BotConfig, now: number, purchases: number[]): vo
   else p.team = unlocked.slice(0, n);
 }
 
-/** hang the charms that suit the team best (the bots' collar choices) */
+/** wear the four charms that suit the team best (the bots' choice) */
 export function wearBest(p: Profile): void {
   const team = validTeam(p);
-  const slots = charmSlots(p);
   const ranked = [...p.charms.chest].sort((a, b) => charmScore(b, team) - charmScore(a, team));
-  p.charms.worn = {};
-  let i = 0;
-  for (let s = 0; s < slots; s++)
-    for (const sp of team) {
-      const c = ranked[i++];
-      if (!c) return;
-      (p.charms.worn[sp] ??= []).push(c.id);
-    }
+  p.charms.worn = ranked.slice(0, charmSlots()).map((c) => c.id);
 }
 
 export function campaign(bot: BotConfig, opts: { maxHours: number; levels?: number; seed?: number; onLevel?: (l: LevelLog) => void }): CampaignResult {

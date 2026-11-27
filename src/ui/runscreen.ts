@@ -26,6 +26,9 @@ import { FLASH_NAMES } from '../flash/names';
 import { foundCharms } from './charms';
 import { STYLE_BY_ID, type StyleId } from '../data/styles';
 import { wornCharms } from '../core/meta';
+import { tip } from './tips';
+import { RunTutorial } from './tutorial';
+import { GLOSSARY, type TipKey } from '../data/glossary';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 3];
 
@@ -51,6 +54,9 @@ export class RunScreen implements Screen {
   private strip: HTMLElement;
   private pausedNote: HTMLElement;
   private ended = false;
+  private pantryChip!: HTMLElement;
+  private berriesChip!: HTMLElement;
+  tutorial: RunTutorial | null = null;
   private sheetDirty = false;
   private styleSeen = new Map<string, number>();
   private down: { x: number; y: number; spot: number | null; t: number } | null = null;
@@ -67,15 +73,17 @@ export class RunScreen implements Screen {
     this.r = new FieldRenderer(this.canvas);
     this.r.settings = app.profile.settings;
     this.r.setRun(run);
-    if (!this.flash) for (const c of wornCharms(app.profile, run.s.setup.team.map((m) => m.sp))) {
-      const sp = Object.entries(app.profile.charms.worn).find(([, ids]) => ids.includes(c.id))?.[0];
-      if (sp) (this.r.charmRanks[sp] ??= []).push(c.rank);
+    // worn charms are on every critter on the team: a pixel or two of their metal at each neck
+    if (!this.flash) {
+      const ranks = wornCharms(app.profile).map((c) => c.rank).slice(0, 2);
+      if (ranks.length) for (const m of run.s.setup.team) this.r.charmRanks[m.sp] = ranks;
     }
     this.goBtn = btn(h('span', null, 'Next wave'), () => this.go(), 'primary big', { style: 'position:absolute;left:50%;transform:translateX(-50%);display:none;z-index:12' });
     this.strip = h('div', { class: 'goals', style: 'position:absolute;left:12px;right:12px;z-index:9;text-align:center;pointer-events:none' });
     this.pausedNote = h('div', { class: 'chip', style: 'position:absolute;left:50%;transform:translateX(-50%);z-index:11;display:none;pointer-events:none' }, icon('pause'), 'Paused: plan away');
     this.el = h('div', { style: 'position:absolute;inset:0;pointer-events:none' }, this.buildTop(), this.buildBottom(), this.strip, this.goBtn, this.pausedNote);
     this.bindInput();
+    if (!this.flash) this.tutorial = new RunTutorial(this);
     const region = REGION_BY_ID[run.level.region]!;
     audio.playMusic(region.music as 'meadow');
     audio.ambience(region.ambience);
@@ -91,7 +99,7 @@ export class RunScreen implements Screen {
 
   private buildTop(): HTMLElement {
     const fill = h('div', { class: 'fill' });
-    const flag = h('div', { class: 'flag', title: 'Your best wave' }, icon('flag'));
+    const flag = tip(h('div', { class: 'flag', title: 'Your best wave' }, icon('flag')), 'best');
     const track = h('div', { class: 'track' }, fill, flag);
     for (const m of B.milestones) track.appendChild(h('div', { class: 'tick', style: `left:${(m / B.wavesPerLevel) * 100}%` }));
     const wave = h('div', { class: 'label' });
@@ -99,14 +107,14 @@ export class RunScreen implements Screen {
     const berries = h('span', null, '');
     const bossFill = h('i');
     const bossName = h('span', null);
-    const boss = h('div', { style: 'position:absolute;left:12px;right:12px;top:calc(var(--safe-t) + 58px);display:none;z-index:9' }, h('div', { class: 'row', style: 'justify-content:center;font-weight:900;font-size:.85rem' }, bossName), h('div', { class: 'bar', style: 'height:10px' }, bossFill));
+    const boss = h('div', { style: 'position:absolute;left:12px;right:12px;top:calc(var(--safe-t) + 58px);display:none;z-index:9;pointer-events:auto', 'data-tip': 'bossNerve', class: 'has-tip' }, h('div', { class: 'row', style: 'justify-content:center;font-weight:900;font-size:.85rem' }, bossName), h('div', { class: 'bar', style: 'height:10px' }, bossFill));
     const mods = h('div', { style: 'position:absolute;right:8px;top:calc(var(--safe-t) + 52px);display:flex;flex-direction:column;gap:3px;align-items:flex-end;z-index:9;pointer-events:none' });
     this.top = { wave, fill, flag, snacks, berries, boss, bossFill, bossName, mods };
     const menu = btn(h('span', { 'aria-label': 'Menu' }, '☰'), () => this.menu(), '', { style: 'min-width:44px;font-size:1.3rem', title: 'Menu (Esc)' });
     return h(
       'div',
       null,
-      h('div', { class: 'topbar' }, h('div', { class: 'wavebar' }, wave, track), h('span', { class: 'chip', title: 'Pantry snacks' }, icon('snack'), snacks), h('span', { class: 'chip', title: 'Berries' }, icon('berry'), berries), menu),
+      h('div', { class: 'topbar' }, tip(h('div', { class: 'wavebar' }, wave, track), 'wave'), (this.pantryChip = tip(h('span', { class: 'chip', title: 'Pantry snacks' }, icon('snack'), snacks), 'pantry')), (this.berriesChip = tip(h('span', { class: 'chip', title: 'Berries' }, icon('berry'), berries), 'berries')), menu),
       boss,
       mods,
     );
@@ -121,6 +129,13 @@ export class RunScreen implements Screen {
     const undo = btn(h('span', { class: 'stack' }, icon('undo'), h('small', null, 'Undo')), () => this.undo(), '', { title: 'Undo the last move (U)' });
     const speed = btn('', () => this.cycleSpeed(), '', { title: 'Speed (1-5)' });
     const pause = btn('', () => this.togglePause(), '', { title: 'Pause (Space)' });
+    tip(call, 'call');
+    tip(invite, 'invite');
+    tip(boost, 'boosts');
+    tip(friend, 'bigFriend');
+    tip(undo, 'undo');
+    tip(speed, 'speed');
+    tip(pause, 'pause');
     const bar = h('div', { class: `bottombar ${this.app.profile.settings.handed === 'left' ? 'left' : ''}` }, call, invite, boost, friend, undo, speed, pause);
     this.bottom = { call, callCost, invite, boost, friend, undo, speed, pause, bar };
     return bar;
@@ -176,6 +191,7 @@ export class RunScreen implements Screen {
       this.refreshHud();
     }
     if (run.s.over && !this.ended) this.finish();
+    else this.tutorial?.update();
   }
 
   render(dt: number): boolean {
@@ -226,9 +242,11 @@ export class RunScreen implements Screen {
     this.top.flag.style.display = s.setup.best > 0 ? '' : 'none';
     this.top.flag.style.left = `${(Math.min(s.setup.best, B.wavesPerLevel) / B.wavesPerLevel) * 100}%`;
     this.top.snacks.textContent = `${Math.max(0, Math.ceil(s.snacks))}/${s.snacksMax}`;
+    tip(this.pantryChip, 'pantry', `${Math.max(0, Math.ceil(s.snacks))} of ${s.snacksMax} snacks left.`);
     this.top.berries.textContent = fmt(s.berries);
     const cost = run.callCost();
     this.bottom.callCost.textContent = fmt(cost);
+    tip(this.bottom.call, 'call', `The next call costs ${fmt(cost)} berries.`);
     this.bottom.call.classList.toggle('off', !run.canCall());
     clear(this.bottom.invite);
     this.bottom.invite.append(h('span', { class: 'stack' }, icon('invite'), h('small', null, `Invite ${s.invites}`)));
@@ -268,12 +286,13 @@ export class RunScreen implements Screen {
     if (force || this.hudT < 0.05) {
       clear(this.top.mods);
       const fx = s.effects;
-      if (fx.rally > 0) this.top.mods.appendChild(h('span', { class: 'tag' }, `Cheered on ${Math.ceil(fx.rally)}s`));
-      if (fx.reveal > 0) this.top.mods.appendChild(h('span', { class: 'tag' }, `Revealed ${Math.ceil(fx.reveal)}s`));
-      if (fx.aurora > 0) this.top.mods.appendChild(h('span', { class: 'tag' }, `Moonlight ${Math.ceil(fx.aurora)}s`));
+      const fxTag = (text: string): HTMLElement => tip(h('span', { class: 'tag', style: 'pointer-events:auto' }, text), 'effect');
+      if (fx.rally > 0) this.top.mods.appendChild(fxTag(`Cheered on ${Math.ceil(fx.rally)}s`));
+      if (fx.reveal > 0) this.top.mods.appendChild(fxTag(`Revealed ${Math.ceil(fx.reveal)}s`));
+      if (fx.aurora > 0) this.top.mods.appendChild(fxTag(`Moonlight ${Math.ceil(fx.aurora)}s`));
       for (const t of run.styleTiers) {
         const st = STYLE_BY_ID[t.style as StyleId];
-        this.top.mods.appendChild(h('span', { class: 'tag', style: `border:2px solid ${st.color}` }, `${st.name} ${t.n}/4`));
+        this.top.mods.appendChild(tip(h('span', { class: 'tag', style: `border:2px solid ${st.color};pointer-events:auto` }, `${st.name} ${t.n}/4`), 'style', `${st.name}: ${st.tiers.filter((x) => x.n <= t.n).map((x) => x.text).join(' ')}`));
       }
       if (s.setup.flash?.length) for (const m of s.setup.flash) if (FLASH_NAMES[m]) this.top.mods.appendChild(h('span', { class: 'tag' }, FLASH_NAMES[m]!));
     }
@@ -294,6 +313,7 @@ export class RunScreen implements Screen {
       return;
     }
     audio.play('squeak');
+    this.tutorial?.did('call');
   }
 
   go(): void {
@@ -426,6 +446,9 @@ export class RunScreen implements Screen {
     if (this.run.move(p.spot, p.idx, spot)) {
       audio.play('boop');
       haptic(this.app.profile.settings.haptics);
+      this.cancelMode();
+      this.tutorial?.did('move');
+      return;
     }
     this.cancelMode();
   }
@@ -448,6 +471,7 @@ export class RunScreen implements Screen {
   private select(spot: number): void {
     this.selected = spot;
     this.renderStackSheet();
+    this.tutorial?.did('inspect');
   }
 
   private deselect(): void {
@@ -475,22 +499,22 @@ export class RunScreen implements Screen {
       this.renderStackSheet();
     }, st.target === m ? 'primary' : '', { style: 'min-height:36px;padding:4px 10px;font-size:.85rem' });
     put(content, 
-      h('div', { class: 'sheet-head' }, typeIcon(stat.type, true), h('h2', null, `${TYPE_NAME[stat.type]} stack`), btn(icon('close'), () => this.deselect(), 'ghost', { 'aria-label': 'Close' })),
+      h('div', { class: 'sheet-head' }, tip(typeIcon(stat.type, true), stat.type as TipKey), tip(h('h2', null, `${TYPE_NAME[stat.type]} stack`), 'stackType', `${TYPE_NAME[stat.type]}: ${GLOSSARY[stat.type as TipKey].text}`), btn(icon('close'), () => this.deselect(), 'ghost', { 'aria-label': 'Close' })),
       h(
         'div',
         { class: 'statline' },
-        h('span', { class: 'tag' }, `Scare ${fmt(stat.power)}`),
-        h('span', { class: 'tag' }, `Acts ${fmtMult(stat.rate)}`),
-        stat.type !== 'spooky' ? h('span', { class: 'tag' }, `Reach ${stat.reach.toFixed(1)}`) : null,
-        h('span', { class: 'tag' }, `Shadow ${(run.shadowOf(spot)?.len ?? 0).toFixed(1)}`),
-        h('span', { class: 'tag' }, `Courage ${stat.courage.toFixed(1)}`),
-        stat.together > 1.001 ? h('span', { class: 'tag mult' }, `Together ${fmtMult(stat.together)}`) : h('span', { class: 'tag' }, 'On its own'),
-        stat.friendship > 1 ? h('span', { class: 'tag mult' }, `Friends ${fmtMult(stat.friendship)}`) : null,
-        stat.spot > 0 ? h('span', { class: 'tag' }, `Spots ${stat.spot.toFixed(1)}`) : null,
-        h('span', { class: 'tag' }, `Height ${st.members.length}/${stat.heightCap}`),
+        statTag('scare', `Scare ${fmt(stat.power)}`),
+        statTag('acts', `Acts ${fmtMult(stat.rate)}`),
+        stat.type !== 'spooky' ? statTag('reach', `Reach ${stat.reach.toFixed(1)}`) : null,
+        statTag('shadow', `Shadow ${(run.shadowOf(spot)?.len ?? 0).toFixed(1)}`),
+        statTag('courage', `Courage ${stat.courage.toFixed(1)}`),
+        stat.together > 1.001 ? statTag('together', `Together ${fmtMult(stat.together)}`, 'mult') : statTag('alone', 'On its own'),
+        stat.friendship > 1 ? statTag('friends', `Friends ${fmtMult(stat.friendship)}`, 'mult') : null,
+        stat.spot > 0 ? statTag('spots', `Spots ${stat.spot.toFixed(1)}`) : null,
+        statTag('height', `Height ${st.members.length}/${stat.heightCap}`),
       ),
-      stat.combos.length ? h('div', { class: 'statline' }, stat.combos.map((id) => h('span', { class: 'tag mult' }, `★ ${COMBO_BY_ID[id]?.name ?? id}`))) : null,
-      stat.type !== 'spooky' ? h('div', { class: 'row', style: 'margin:4px 0 8px' }, h('span', { class: 'muted', style: 'font-size:.85rem' }, 'Aim at'), tm('first', 'First'), tm('bravest', 'Bravest'), tm('closest', 'Closest')) : h('p', { class: 'muted', style: 'font-size:.85rem' }, 'Spooky stacks scare through their shadow, which falls away from the light.'),
+      stat.combos.length ? h('div', { class: 'statline' }, stat.combos.map((id) => tip(h('span', { class: 'tag mult' }, `★ ${COMBO_BY_ID[id]?.name ?? id}`), 'combo'))) : null,
+      stat.type !== 'spooky' ? h('div', { class: 'row', style: 'margin:4px 0 8px' }, tip(h('span', { class: 'muted', style: 'font-size:.85rem' }, 'Aim at'), 'aim'), tm('first', 'First'), tm('bravest', 'Bravest'), tm('closest', 'Closest')) : h('p', { class: 'muted', style: 'font-size:.85rem' }, 'Spooky stacks scare through their shadow, which falls away from the light.'),
     );
     const list = h('div', { class: 'members' });
     st.members.forEach((c, i) => {
@@ -504,7 +528,7 @@ export class RunScreen implements Screen {
           'div',
           { class: `member ${this.picked?.spot === spot && this.picked.idx === i ? 'picked' : ''}` },
           critterPic(c.sp, 'sm'),
-          h('div', { class: 'grow' }, h('div', { class: 'role' }, role), h('div', { style: 'font-weight:800' }, `${c.wild ? 'Wildcard ' : ''}${sp.name} Lv ${c.lv}`, leader ? h('span', { class: 'muted', style: 'font-weight:600;font-size:.8rem' }, ` · ${leaderName(leader)}'s cousin`) : null), h('div', { class: 'muted', style: 'font-size:.78rem' }, roleText)),
+          h('div', { class: 'grow' }, tip(h('div', { class: 'role' }, role), h0 === 1 ? 'solo' : i === h0 - 1 ? 'top' : i === 0 ? 'base' : 'middle'), h('div', { style: 'font-weight:800' }, `${c.wild ? 'Wildcard ' : ''}${sp.name} `, tip(h('span', null, `Lv ${c.lv}`), 'level'), leader ? h('span', { class: 'muted', style: 'font-weight:600;font-size:.8rem' }, ` · ${leaderName(leader)}'s cousin`) : null), h('div', { class: 'muted', style: 'font-size:.78rem' }, roleText)),
           btn('▲', () => {
             if (run.reorder(spot, i, 1)) audio.play('bonk');
             else this.app.layers.toast('That would make the stack too tall for this spot: the extra height comes from the critter at the bottom.');
@@ -599,8 +623,8 @@ export class RunScreen implements Screen {
           h(
             'div',
             { class: `item ${onBoard ? '' : 'locked'}` },
-            typeIcon(t, true),
-            h('div', { class: 'grow' }, h('h4', null, `${TYPE_NAME[t]} `, lv ? h('span', { class: 'mult' }, fmtMult(1 + B.boostStep * lv)) : null), h('p', null, `${onBoard} stack${onBoard === 1 ? '' : 's'} on the board · next +${Math.round(B.boostStep * 100)}%`)),
+            tip(typeIcon(t, true), t as TipKey),
+            h('div', { class: 'grow' }, h('h4', null, `${TYPE_NAME[t]} `, lv ? tip(h('span', { class: 'mult' }, fmtMult(1 + B.boostStep * lv)), 'boostLevel') : null), h('p', null, `${onBoard} stack${onBoard === 1 ? '' : 's'} on the board · next +${Math.round(B.boostStep * 100)}%`)),
             btn(h('span', { class: 'row', style: 'gap:3px' }, icon('berry'), fmt(cost)), () => {
               if (run.boost(t)) {
                 audio.play('buy');
@@ -877,6 +901,7 @@ export class RunScreen implements Screen {
   private finish(): void {
     if (this.ended) return;
     this.ended = true;
+    this.tutorial?.hide();
     this.closeSheet?.();
     this.app.layers.closeAll();
     if (this.flash) {
@@ -906,8 +931,8 @@ export class RunScreen implements Screen {
     const earned = h(
       'div',
       { class: 'earned' },
-      h('span', { class: 'chip' }, icon('acorn'), `+${fmt(sum.acorns)}`),
-      sum.pebbles ? h('span', { class: 'chip' }, icon('pebble'), `+${fmt(sum.pebbles)}`) : null,
+      tip(h('span', { class: 'chip' }, icon('acorn'), `+${fmt(sum.acorns)}`), 'acorns'),
+      sum.pebbles ? tip(h('span', { class: 'chip' }, icon('pebble'), `+${fmt(sum.pebbles)}`), 'pebbles') : null,
       sum.decor.length ? h('span', { class: 'chip' }, icon('home'), `+${sum.decor.length} decoration${sum.decor.length > 1 ? 's' : ''}`) : null,
     );
     const lines: (HTMLElement | null)[] = [];
@@ -1018,6 +1043,42 @@ export class RunScreen implements Screen {
   leave(): void {
     this.canvas.remove();
     this.closeSheet?.();
+    this.tutorial?.hide();
+  }
+
+  /** a newer save from another device replaced this one: this run must never write itself back */
+  discard(): void {
+    this.ended = true;
+    this.tutorial?.hide();
+  }
+
+  // ---- for the tutorial
+  get callButton(): HTMLButtonElement {
+    return this.bottom.call;
+  }
+
+  get pantryEl(): HTMLElement {
+    return this.pantryChip;
+  }
+
+  get berriesEl(): HTMLElement {
+    return this.berriesChip;
+  }
+
+  /** open a stack's sheet */
+  inspect(spot: number): void {
+    this.select(spot);
+  }
+
+  setPaused(v: boolean): void {
+    if (this.paused === v) return;
+    this.paused = v;
+    this.refreshHud(true);
+  }
+
+  /** in the middle of moving or inviting a critter */
+  busy(): boolean {
+    return this.mode !== 'idle';
   }
 }
 
@@ -1029,3 +1090,8 @@ function safe(side: 'top' | 'bottom'): number {
 // re-export the Run type for the flash mode
 export { Run };
 void REGION_BY_ID;
+
+/** a stack stat as a tag that explains itself */
+function statTag(key: TipKey, text: string, cls = ''): HTMLElement {
+  return tip(h('span', { class: `tag ${cls}` }, text), key);
+}

@@ -22,12 +22,30 @@ async function fresh(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
 }
 
-async function startFirstRun(page: Page): Promise<void> {
+async function startFirstRun(page: Page, opts: { tutorial?: boolean } = {}): Promise<void> {
   await fresh(page);
   await page.getByRole('button', { name: 'Play' }).click();
   // the opening scene: skippable
   await page.getByRole('button', { name: 'Skip' }).click();
   await expect(page.getByRole('button', { name: /Call/ })).toBeVisible();
+  // a new player's first run starts the tutorial; most tests skip it (and the village's welcome)
+  await expect(page.getByRole('heading', { name: 'Bring a critter' })).toBeVisible();
+  if (!opts.tutorial) {
+    await page.getByRole('button', { name: 'Skip the tutorial' }).click();
+    await page.evaluate(() => {
+      const p = (window as unknown as { __sl: SL }).__sl.app.profile as unknown as { seen: { tips: string[] } };
+      p.seen.tips.push('town:done', 'town:offered', 'town:welcome', 'town:money', 'town:workshop', 'town:places', 'town:play', 'town:school', 'town:journal', 'town:chest', 'town:style', 'town:nursery', 'town:pantry', 'town:garden', 'town:lookout');
+    });
+  }
+}
+
+/** tap a village building by its lot (top-left tile) */
+async function tapLot(page: Page, x: number, y: number): Promise<void> {
+  await page.evaluate(([lx, ly]) => {
+    const v = (window as unknown as { __sl: SL }).__sl.app.screen as unknown as { r: { toClient(x: number, y: number): { x: number; y: number } }; canvas: HTMLCanvasElement };
+    const c = v.r.toClient(lx + 1, ly + 1);
+    v.canvas.dispatchEvent(new MouseEvent('click', { clientX: c.x, clientY: c.y, bubbles: true }));
+  }, [x, y]);
 }
 
 test('start, call, stack, merge', async ({ page }) => {
@@ -177,8 +195,18 @@ test('a long run finds collar charms; keep them from the summary and they are in
   await page.getByRole('button', { name: 'Village', exact: true }).click();
   const chest = await page.evaluate(() => ((window as unknown as { __sl: SL }).__sl.app.profile as unknown as { charms: { chest: unknown[] } }).charms.chest.length);
   expect(chest).toBeGreaterThanOrEqual(2);
-  await page.getByRole('button', { name: 'Collar charms' }).click();
-  await expect(page.getByRole('heading', { name: 'Collars' })).toBeVisible();
+  // the Charm Chest is a building (it goes up after the third run); the team wears four charms
+  await page.evaluate(() => {
+    const sl = (window as unknown as { __sl: SL }).__sl;
+    (sl.app.profile as unknown as { totals: { runs: number } }).totals.runs = 6;
+    sl.nav.village();
+  });
+  await tapLot(page, 9, 12);
+  await expect(page.getByRole('heading', { name: 'Charm Chest' })).toBeVisible();
+  await page.getByRole('button', { name: /Empty charm slot 1/ }).click();
+  await page.getByRole('button', { name: 'Wear this' }).first().click();
+  const worn = await page.evaluate(() => ((window as unknown as { __sl: SL }).__sl.app.profile as unknown as { charms: { worn: number[] } }).charms.worn.length);
+  expect(worn).toBe(1);
 });
 
 test('the account is optional: Settings shows sign-in, and the game plays without it', async ({ page }) => {
@@ -188,4 +216,127 @@ test('the account is optional: Settings shows sign-in, and the game plays withou
   await page.getByRole('tab', { name: 'Account' }).click();
   await expect(page.getByRole('button', { name: 'Make an account' })).toBeVisible();
   await expect(page.getByText(/plays fully offline/)).toBeVisible();
+});
+
+test('every stat explains itself: hover with a mouse, tap or hold on a phone', async ({ page, isMobile }) => {
+  await startFirstRun(page);
+  const pantry = page.locator('.topbar .chip').first();
+  if (isMobile) await pantry.tap();
+  else await pantry.hover();
+  await expect(page.locator('.tip-bubble.on')).toContainText('Pantry snacks');
+  await expect(page.locator('.tip-bubble.on')).toContainText(/snacks left/);
+});
+
+test('the first run teaches one thing a wave, pausing while each tip is up', async ({ page }) => {
+  await startFirstRun(page, { tutorial: true });
+  const paused = await page.evaluate(() => ((window as unknown as { __sl: SL }).__sl.app.screen as unknown as { paused: boolean }).paused);
+  expect(paused).toBe(true);
+  await page.getByRole('button', { name: /Call/ }).click();
+  await expect(page.getByRole('heading', { name: 'Bring a critter' })).toBeHidden();
+  // a second stack, then wave 2: drag and drop
+  await page.evaluate(() => {
+    const r = (window as unknown as { __sl: SL }).__sl.run()!;
+    r.s.berries = 500;
+    r.call();
+    r.call();
+    while (r.s.wave < 2) r.step(1 / 30);
+  });
+  await expect(page.getByRole('heading', { name: 'Drag and drop' })).toBeVisible({ timeout: 5000 });
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.evaluate(() => {
+    const r = (window as unknown as { __sl: SL }).__sl.run()!;
+    while (r.s.wave < 4) {
+      r.step(1 / 30);
+      if (r.s.offer) r.pickTreat(0);
+    }
+  });
+  await expect(page.getByRole('heading', { name: /What stacking does|Five ways to scare/ })).toBeVisible({ timeout: 5000 });
+});
+
+test('the village introduces one new building after each run', async ({ page }) => {
+  await startFirstRun(page, { tutorial: true });
+  await page.getByRole('button', { name: 'Skip the tutorial' }).click();
+  await page.evaluate(() => {
+    const r = (window as unknown as { __sl: SL }).__sl.run()!;
+    r.s.over = true;
+  });
+  await page.getByRole('button', { name: 'Village', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome to the village' })).toBeVisible({ timeout: 5000 });
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByRole('heading', { name: 'Acorns and pebbles' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText(/A new building went up: the Workshop/)).toBeVisible();
+  await tapLot(page, 1, 2);
+  await expect(page.getByRole('heading', { name: 'Workshop', exact: true })).toBeVisible();
+  await expect(page.getByText(/Upgrades that last forever/)).toBeVisible();
+  // only the Workshop is up after one run
+  const labels = await page.locator('.bld-label').allTextContents();
+  expect(labels.join(' ')).toContain('Workshop');
+  expect(labels.join(' ')).not.toContain('Schoolhouse');
+});
+
+test('Picnic Plates in the Pantry: play a game with a ticket and collect acorns', async ({ page }) => {
+  await startFirstRun(page);
+  await page.evaluate(() => {
+    const sl = (window as unknown as { __sl: SL }).__sl;
+    const r = sl.run()!;
+    r.s.over = true;
+  });
+  await page.getByRole('button', { name: 'Village', exact: true }).click();
+  await page.evaluate(() => {
+    const sl = (window as unknown as { __sl: SL }).__sl;
+    (sl.app.profile as unknown as { totals: { runs: number } }).totals.runs = 6;
+    sl.nav.village();
+  });
+  await tapLot(page, 9, 7);
+  await expect(page.getByRole('heading', { name: 'Picnic Plates' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play (uses a ticket)' }).click();
+  for (let plate = 0; plate < 4; plate++) {
+    const cards = page.locator('.pcard');
+    await cards.nth(0).click();
+    await cards.nth(1).click();
+    await page.getByRole('button', { name: /Serve plate/ }).click();
+    const pal = page.getByRole('button', { name: 'No pal this time' });
+    if (plate < 3) await pal.click();
+  }
+  await expect(page.getByRole('button', { name: 'Collect' })).toBeVisible();
+  const before = await page.evaluate(() => (window as unknown as { __sl: SL }).__sl.app.profile.acorns);
+  await page.getByRole('button', { name: 'Collect' }).click();
+  const after = await page.evaluate(() => (window as unknown as { __sl: SL }).__sl.app.profile.acorns);
+  expect(after).toBeGreaterThan(before);
+});
+
+test('a newer save from another device takes over mid-run, and the old run never writes itself back', async ({ page }) => {
+  await startFirstRun(page);
+  const res = await page.evaluate(() => {
+    const sl = (window as unknown as { __sl: SL }).__sl;
+    const app = sl.app as unknown as { profile: { run: { wave: number } | null; updated: number }; saveNow(): void; adopt(p: unknown, why: string): void; screen: unknown };
+    const r = sl.run()!;
+    r.s.berries = 300;
+    for (let i = 0; i < 3; i++) r.call();
+    while (r.s.wave < 3) r.step(1 / 30);
+    app.saveNow();
+    // "the other device": this save, as it was at wave 3
+    const other = JSON.parse(JSON.stringify(app.profile));
+    other.updated = Date.now() + 5000;
+    // this device plays on to wave 6 without the other knowing
+    while (r.s.wave < 6) {
+      r.step(1 / 30);
+      if (r.s.offer) r.pickTreat(0);
+    }
+    app.adopt(other, 'the save from your other device');
+    app.saveNow();
+    return { wave: app.profile.run?.wave };
+  });
+  expect(res.wave).toBe(3);
+  await expect(page.getByText(/Back on .*wave 3/)).toBeVisible();
+});
+
+test('the tutorials can be replayed from Settings', async ({ page }) => {
+  await startFirstRun(page);
+  await page.getByRole('button', { name: /Menu/ }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('tab', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Replay the field tutorial' }).click();
+  await expect(page.getByText(/tutorial starts again/)).toBeVisible();
 });

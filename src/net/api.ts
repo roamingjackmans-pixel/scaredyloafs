@@ -42,16 +42,19 @@ export function setToken(t: string | null): void {
   }
 }
 
-export async function api<T = Record<string, unknown>>(path: string, body?: unknown, method?: string): Promise<T> {
+export async function api<T = Record<string, unknown>>(path: string, body?: unknown, method?: string, opts: { keepalive?: boolean } = {}): Promise<T> {
   const base = await serverBase();
   const token = getToken();
   let res: Response;
+  const text = body === undefined ? undefined : JSON.stringify(body);
   try {
     res = await fetch(`${base}/games/shoallhell/api${path}`, {
       method: method ?? (body === undefined ? 'GET' : 'POST'),
       headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: text,
       cache: 'no-store',
+      // a save sent as the game closes still arrives (browsers allow up to 64 KB for this)
+      keepalive: !!opts.keepalive && (text?.length ?? 0) < 60000,
     });
   } catch {
     throw new ApiError(0, { error: 'No connection.' });
@@ -99,7 +102,7 @@ export const Api = {
   acceptFriend: (id: string) => api<{ ok: boolean; view: FriendsView }>('/friends/accept', { id }),
   removeFriend: (id: string) => api<{ ok: boolean; view: FriendsView }>('/friends/remove', { id }),
   slMe: () => api<{ user: User; profile: CloudSave | null; rev: number; savedAt?: number }>('/sl/me'),
-  slSave: (profile: CloudSave, rev: number) => api<{ rev: number; savedAt?: number }>('/sl/profile', { profile, rev }, 'PUT'),
+  slSave: (profile: CloudSave, rev: number, keepalive = false) => api<{ rev: number; savedAt?: number }>('/sl/profile', { profile, rev }, 'PUT', { keepalive }),
 };
 
 /** what goes to the cloud: the whole save, gzipped and base64'd, with a few plain numbers to compare by */

@@ -561,7 +561,7 @@ export const LEVELS: LevelDef[] = [
     id: 'l15',
     region: 'pinewood',
     name: 'Snowball Slope',
-    blurb: 'A long snowy slope. Anything that runs away up it tumbles into a snowball and bowls the rest over.',
+    blurb: 'A long snowy slope. Every scared-off puff sends snow flying, startling everyone nearby.',
     map: [
       'TTTTTSTTTTTT',
       'T.o..#..o.*T',

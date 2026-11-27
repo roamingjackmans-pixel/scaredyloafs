@@ -1,8 +1,8 @@
 # Scaredy Loafs — design document
 
 Tiny, clumsy, adorable critters defend their village from big, hungry, grumpy predators by climbing onto each
-other's shoulders to look big and scary. Predators are never hurt: they get scared off, yelp, and bolt back the way
-they came, bowling over the ones behind them. Scare off a level's Big One at wave 100 and it turns up at the village
+other's shoulders to look big and scary. Predators are never hurt: they get scared off, yelp, and vanish home in a
+puff that startles the ones beside them. Scare off a level's Big One at wave 100 and it turns up at the village
 looking a little sheepish and becomes a friend.
 
 This document is the game as built. Where it and the code disagree, the code is the truth and this needs fixing.
@@ -126,7 +126,7 @@ defense works this way.
 - Choose a level (and star tier), a team of 5 species (6, 7 later) each led by a named critter, and one Big Friend.
 - **Berries** (in-run): start 40 (+Workshop). Earned for every predator scared off (`bounty`), and a wave bonus.
 - **Call:** costs `10 × 1.075^calls` (Workshop lowers it). A random species from your team arrives at a random empty
-  spot (or on top of a random stack with room when no spot is empty). Arrivals trip, sneeze or bonk heads.
+  spot (or on top of a random stack with room when no spot is empty). Arrivals land upright; they sneeze or bonk heads.
 - **Invite:** choose exactly who arrives and where. 2 tokens to start, +1 every 10 waves (Workshop: more, faster).
 - **Boosts:** each scare type can be boosted in-run, `×1.2` per level, cost `25 × 1.55^n` berries.
 - **Treats:** every 5 waves, pick 1 of 3 picnic treats (1 free reroll, more from the Workshop). The pool grows with
@@ -246,10 +246,32 @@ can be reread in the journal.
   the same perk, and downsides don't count). "Acts faster" perks can name any critter with a playstyle; "scarier"
   perks name a critter of their own style. Sortable by newest, rank or best for the team; "keep safe" protects a charm
   from selling.
-- **Wearing:** one charm per team pet (two with the Double Collars pebble unlock). A charm works while its pet is on
-  the team. Charms add up inside one layer (like treats), so many charms grow steadily rather than multiplying.
+- **Wearing:** four charms at once for the whole team (owner's rule): every worn charm works for every critter. The
+  Charm Chest is a building in the village. Charms add up inside one layer (like treats).
 - **Balance:** the calibration bots wear their best charms, so level difficulty already expects them. Clearing a
   level never clears the next without new upgrades, a good charm or a change of strategy.
+
+## 6d. Scared off, tips, tutorials and the village growing
+
+- **Scared off = gone.** A predator whose nerve runs out vanishes where it stands in a little hop and puff (off
+  home!), and the puff startles every predator within about a tile, which can set off a stampede chain. Nothing runs
+  back down the path (owner's request: less clutter, less confusion).
+- **Every stat explains itself** (src/data/glossary.ts, src/ui/tips.ts): hover with a mouse, hold on a touch screen,
+  tap a stat that isn't a button, or focus it with the keyboard. Holding a button shows its tip instead of pressing it,
+  so a long press is never needed for anything.
+- **First-run tutorial:** one short card a wave over the first ten waves (Call, drag and drop, what stacking does, the
+  five types, mixed stacks, then the stats a few at a time), pausing the game while it's up. Skip any time; replay
+  from Settings → Play.
+- **The village grows one building per run** (Workshop, Schoolhouse, Charm Chest, Nursery, Pantry, Garden, Lookout
+  Tree), each introduced by an interactive "tap the new building" card. Unbuilt lots are staked-out plots.
+- **The Pantry is Picnic Plates**, an original card game: serve up to five snack cards as a plate for a combo,
+  chips × mult, with critter "picnic pals" changing the scoring; four plates a game. Tickets come from finished runs
+  (three can be saved); baskets pay a share of a 30-wave run's acorns (at most one run's worth) and sometimes a charm.
+  No timers.
+- **One account, one save.** The run in progress is part of the save. It uploads within ~15 s while playing and as
+  the game closes; coming back to the game checks the account; a newer save from another device takes over even
+  mid-run (the run on screen is retired so it can't write itself back); starting or continuing a run waits briefly
+  for the first account check.
 
 ## 6c. Account, sync and offline
 

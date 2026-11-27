@@ -90,8 +90,22 @@ export function migrate(data: Partial<Profile>): Profile {
   // v2: collar charms (an empty chest; nothing worn, nothing waiting)
   if ((merged.v ?? 1) < 2) {
     // never throw away charms a save already has (a development build could have written them under v1)
-    if (!data.charms) merged.charms = { chest: [], worn: {}, next: 1, pending: [], sold: 0 };
+    if (!data.charms) merged.charms = { chest: [], worn: [], next: 1, pending: [], sold: 0 };
     merged.v = 2;
+  }
+  // v3: four charms for the whole team instead of one or two per pet; Double Collars is gone and its pebbles come back
+  if ((merged.v ?? 1) < 3) {
+    const worn = merged.charms.worn as unknown;
+    if (!Array.isArray(worn)) {
+      const inChest = new Set(merged.charms.chest.map((c) => c.id));
+      const ids = Object.values((worn ?? {}) as Record<string, number[]>).flat().filter((id, i, all) => inChest.has(id) && all.indexOf(id) === i);
+      merged.charms.worn = ids.slice(0, 4);
+    }
+    if ((merged.workshop['w-collars'] ?? 0) > 0) {
+      merged.pebbles += 45;
+      delete merged.workshop['w-collars'];
+    }
+    merged.v = 3;
   }
   merged.v = PROFILE_VERSION;
   return merged;

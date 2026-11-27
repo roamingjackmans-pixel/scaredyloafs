@@ -72,11 +72,25 @@ describe('saves', () => {
     old.v = 1;
     delete old.charms;
     const m = migrate(old);
-    expect(m.v).toBe(2);
+    expect(m.v).toBe(3);
     expect(m.charms.chest).toEqual([]);
     const kept = JSON.parse(JSON.stringify(defaultProfile(0))) as Record<string, any>;
     kept.v = 1;
     kept.charms.chest = [{ id: 5, rank: 2, shape: 'bell', style: 'thrift', name: 'Lucky Bell', perks: [{ p: 't-start', v: 20 }], level: 'l1', look: 1 }];
     expect(migrate(kept).charms.chest).toHaveLength(1);
+  });
+
+  it('v2 saves move to four team charms and get Double Collars\' pebbles back', () => {
+    const old = JSON.parse(JSON.stringify(defaultProfile(0))) as Record<string, any>;
+    old.v = 2;
+    old.pebbles = 5;
+    old.workshop['w-collars'] = 1;
+    old.charms.chest = [1, 2, 3, 4, 5, 6].map((id) => ({ id, rank: 2, shape: 'bell', style: 'thrift', name: 'c', perks: [{ p: 't-start', v: 10 }], level: 'l1', look: 0 }));
+    old.charms.worn = { bunny: [1, 2], hamster: [3, 2], otter: [4, 5, 6], fox: [99] };
+    const m = migrate(old);
+    expect(m.v).toBe(3);
+    expect(m.charms.worn).toEqual([1, 2, 3, 4]);
+    expect(m.pebbles).toBe(50);
+    expect(m.workshop['w-collars']).toBeUndefined();
   });
 });

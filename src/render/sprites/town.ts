@@ -127,7 +127,7 @@ function wallRect(ctx: Ctx, x: number, y: number, w: number, h: number, look: To
       for (let i = (j % 2) * 2; i < w; i += 5) px(ctx, x + i, y + j, tint(wall, -0.12), 3, 1);
 }
 
-export type Kind = 'workshop' | 'school' | 'nursery' | 'lookout' | 'pantry' | 'garden';
+export type Kind = 'workshop' | 'school' | 'nursery' | 'lookout' | 'pantry' | 'garden' | 'chest';
 
 /** draw a building at (x, y) top-left of its 2×2 lot, in one of 5 looks (tier 0..4) */
 export function townBuilding(ctx: Ctx, kind: Kind, x: number, y: number, tier: number, look: TownLook): void {
@@ -297,6 +297,43 @@ export function townBuilding(ctx: Ctx, kind: Kind, x: number, y: number, tier: n
         ellipse(ctx, x + 31, y + 22, 1.3, 1.8, '#a6744a');
       }
       if (tier >= 3) px(ctx, x + 2, y + 23, '#f09a3e', 2, 2); // a pumpkin
+      break;
+    }
+    case 'chest': {
+      // the Charm Chest: a big banded chest under a striped canopy, with charms hanging on a line
+      shadow(ctx, cx + 1, y + 30, 14, 3);
+      px(ctx, x + 3, y + 8, INK, 3, 22);
+      px(ctx, x + 4, y + 8, '#8a5a33', 1, 21);
+      px(ctx, x + 26, y + 8, INK, 3, 22);
+      px(ctx, x + 27, y + 8, '#8a5a33', 1, 21);
+      px(ctx, x + 1, y + 4, INK, 30, 7);
+      for (let i = 0; i < 28; i++) px(ctx, x + 2 + i, y + 5, i % 6 < 3 ? '#b49ae6' : '#f3ead8', 1, 5);
+      for (let i = 0; i < 28; i += 4) px(ctx, x + 3 + i, y + 11, i % 8 < 4 ? '#b49ae6' : '#f3ead8', 2, 1);
+      // a line of charms
+      px(ctx, x + 6, y + 13, '#d9cbb4', 20, 1);
+      const metals = ['#c98a5a', '#d9dde6', '#f2c24a', '#a8e0ff'];
+      for (let k = 0; k < 4; k++) {
+        const hx = x + 8 + k * 5;
+        px(ctx, hx, y + 14, INK, 3, 3);
+        px(ctx, hx + 1, y + 15, metals[k]!, 1, 1);
+      }
+      // the chest
+      box(ctx, x + 7, y + 20, 18, 9, '#a6744a');
+      box(ctx, x + 6, y + 16, 20, 5, '#8a5a33');
+      px(ctx, x + 6, y + 18, '#7a4e2e', 20, 1);
+      for (const bx of [9, 21]) {
+        px(ctx, x + bx, y + 16, '#e2b54a', 2, 13);
+        px(ctx, x + bx, y + 16, '#f6d55c', 1, 13);
+      }
+      px(ctx, x + 14, y + 20, INK, 4, 4);
+      px(ctx, x + 15, y + 21, '#f6d55c', 2, 2);
+      if (tier >= 1) px(ctx, x + 12, y + 15, '#a8e0ff', 1, 1);
+      if (tier >= 2) px(ctx, x + 19, y + 15, '#f59ac0', 1, 1);
+      if (tier >= 3) {
+        // a few charms spilling out by the chest
+        px(ctx, x + 26, y + 27, '#f2c24a', 2, 2);
+        px(ctx, x + 4, y + 28, '#d9dde6', 2, 1);
+      }
       break;
     }
     case 'garden': {

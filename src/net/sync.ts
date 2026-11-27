@@ -76,9 +76,19 @@ export class CloudSync {
   /** the last save we know the cloud has (so unchanged saves aren't re-sent) */
   private lastSent = 0;
   private lastPush = 0;
+  /** a sync was asked for while one was running: run again straight after */
+  private again = false;
+  private againPull = false;
+  /** the game is closing: send with keepalive */
+  private leaving = false;
+  /** resolves once the first check with the account is done (or failed), so a run isn't resumed from a stale copy */
+  ready: Promise<void>;
+  settled = false;
+  private resolveReady: () => void = () => {};
 
   constructor(host: SyncHost) {
     this.host = host;
+    this.ready = new Promise((r) => (this.resolveReady = r));
     try {
       const s = JSON.parse(localStorage.getItem(STATE_KEY) ?? '{}') as { rev?: number; lastSent?: number; user?: User };
       this.rev = s.rev ?? 0;
@@ -110,11 +120,24 @@ export class CloudSync {
 
   /** at start-up and on sign-in: pull, compare, and push or adopt */
   async start(): Promise<void> {
-    if (!getToken()) {
-      this.set('signed-out');
-      return;
+    try {
+      if (!getToken()) {
+        this.set('signed-out');
+        return;
+      }
+      await this.syncNow(true);
+    } finally {
+      this.settled = true;
+      this.resolveReady();
     }
-    await this.syncNow(true);
+  }
+
+  /** the game is being hidden or closed: send the latest save now, in a way that survives the page closing */
+  flush(): void {
+    if (!getToken()) return;
+    this.leaving = true;
+    clearTimeout(this.timer);
+    void this.syncNow();
   }
 
   /** the save changed: push it soon */
@@ -122,14 +145,20 @@ export class CloudSync {
     if (!getToken()) return;
     this.dirty = true;
     if (this.status === 'synced') this.set('waiting');
-    // at most about every 30 seconds while playing (runs ending and the app hiding push straight away)
-    const wait = Math.max(4000, 30000 - (Date.now() - this.lastPush));
+    // at most about every 15 seconds while playing (runs ending and the app hiding push straight away), so a run
+    // started on one device can be carried on on another
+    const wait = Math.max(4000, 15000 - (Date.now() - this.lastPush));
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.syncNow(), wait) as unknown as number;
   }
 
   async syncNow(pull = false): Promise<void> {
-    if (!getToken() || this.busy) return;
+    if (!getToken()) return;
+    if (this.busy) {
+      this.again = true;
+      this.againPull ||= pull;
+      return;
+    }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       this.set('offline');
       return;
@@ -206,6 +235,12 @@ export class CloudSync {
       }
     } finally {
       this.busy = false;
+      if (this.again) {
+        const p = this.againPull;
+        this.again = false;
+        this.againPull = false;
+        void this.syncNow(p);
+      } else this.leaving = false;
     }
   }
 
@@ -213,7 +248,7 @@ export class CloudSync {
     const packed = await pack(local);
     this.lastPush = Date.now();
     try {
-      const r = await Api.slSave(packed, this.rev);
+      const r = await Api.slSave(packed, this.rev, this.leaving);
       this.rev = r.rev;
       this.lastSent = local.updated;
       this.dirty = false;

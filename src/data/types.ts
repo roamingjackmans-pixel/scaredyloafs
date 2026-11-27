@@ -67,7 +67,7 @@ export type RunStat =
   | 'workshopCost' // × workshop costs
   | 'might' // × every critter's might (critter care)
   | 'teamSize' // add species slots on the team
-  | 'charmSlots'; // add collar hooks on every pet
+  | 'charmSlots'; // (unused since charms became four team-wide slots)
 
 export type StatKey = StackStat | RunStat | `${StackStat}.${ScareType}`;
 

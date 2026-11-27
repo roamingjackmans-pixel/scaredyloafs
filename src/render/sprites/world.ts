@@ -363,7 +363,7 @@ export function grassFront(map: MapInfo, pal: RegionPalette, seed: number): HTML
 
 // ---------------------------------------------------------------------------------------------- village buildings
 
-export type BuildingKind = 'workshop' | 'school' | 'nursery' | 'lookout' | 'pantry' | 'garden' | 'journal';
+export type BuildingKind = 'workshop' | 'school' | 'nursery' | 'lookout' | 'pantry' | 'garden' | 'journal' | 'chest';
 
 /** draws a building at (x, y) = top-left, size 32×32, in one of 5 looks (tier 0..4) */
 export function building(ctx: Ctx, kind: BuildingKind, x: number, y: number, tier: number): void {

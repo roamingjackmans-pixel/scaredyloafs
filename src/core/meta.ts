@@ -16,7 +16,8 @@ import { fmt } from './num';
 import type { LevelRecord, Profile, RunRecord } from './profile';
 import { Rng, hashStr } from './rng';
 import { charmMods, charmsForRun, rollCharm, sellPrice, type Charm } from './charms';
-import { CHEST_SIZE, SLOTS_PER_PET } from '../data/charms';
+import { CHARM_SLOTS, CHEST_SIZE } from '../data/charms';
+import { PICNIC } from '../data/picnic';
 import { pairKey, type RunSetup, type RunState } from './run';
 import type { Tagged } from './stats';
 
@@ -314,7 +315,7 @@ export function buildSetup(p: Profile, o: StartOptions): RunSetup {
     seed: o.seed,
     team: team.map((sp) => ({ sp, leader: leaderOf(p, sp) })),
     bigFriend: p.bigFriend && p.bigOnes.includes(p.bigFriend) ? p.bigFriend : undefined,
-    meta: [...metaMods(p), ...wornCharms(p, team).flatMap((c) => charmMods(c))],
+    meta: [...metaMods(p), ...wornCharms(p).flatMap((c) => charmMods(c))],
     mightFor: mightFor(p),
     friends: friendsMult(p),
     startWave,
@@ -345,42 +346,38 @@ export function acornsForWaves(levelId: string, from: number, to: number, oldBes
 
 // ---------------------------------------------------------------------------------------------------------- charms
 
-export function charmSlots(p: Profile): number {
-  return SLOTS_PER_PET + Math.round(metaStat(p, 'charmSlots').a);
+export function charmSlots(): number {
+  return CHARM_SLOTS;
 }
 
-/** charms worn by the given pets (only pets on the team count in a run) */
-export function wornCharms(p: Profile, team: string[]): Charm[] {
+/** the charms being worn: up to four, and each one works for every critter on the team */
+export function wornCharms(p: Profile): Charm[] {
   const byId = new Map(p.charms.chest.map((c) => [c.id, c]));
-  const out: Charm[] = [];
-  const slots = charmSlots(p);
-  for (const sp of team) for (const id of (p.charms.worn[sp] ?? []).slice(0, slots)) {
-    const c = byId.get(id);
-    if (c) out.push(c);
-  }
-  return out;
+  return p.charms.worn
+    .slice(0, CHARM_SLOTS)
+    .map((id) => byId.get(id))
+    .filter((c): c is Charm => !!c);
 }
 
-/** who wears this charm, if anyone */
-export function wearerOf(p: Profile, id: number): string | null {
-  for (const [sp, ids] of Object.entries(p.charms.worn)) if (ids.includes(id)) return sp;
-  return null;
+export function isWorn(p: Profile, id: number): boolean {
+  return p.charms.worn.includes(id);
 }
 
-export function hangCharm(p: Profile, id: number, sp: string, slot: number): boolean {
-  if (!p.charms.chest.some((c) => c.id === id) || slot >= charmSlots(p)) return false;
-  for (const ids of Object.values(p.charms.worn)) {
-    const i = ids.indexOf(id);
-    if (i >= 0) ids.splice(i, 1);
-  }
-  const list = (p.charms.worn[sp] ??= []);
-  list[slot] = id;
-  p.charms.worn[sp] = list.filter((x) => typeof x === 'number');
+/** wear a charm: in the given slot (swapping out what was there), or the first free one; false when all four are full */
+export function wearCharm(p: Profile, id: number, slot?: number): boolean {
+  if (!p.charms.chest.some((c) => c.id === id)) return false;
+  const worn = p.charms.worn.filter((x) => x !== id && p.charms.chest.some((c) => c.id === x));
+  if (slot !== undefined && slot >= 0 && slot < CHARM_SLOTS) {
+    if (slot < worn.length) worn[slot] = id;
+    else worn.push(id);
+  } else if (worn.length < CHARM_SLOTS) worn.push(id);
+  else return false;
+  p.charms.worn = worn.slice(0, CHARM_SLOTS);
   return true;
 }
 
-export function unhangCharm(p: Profile, id: number): void {
-  for (const [sp, ids] of Object.entries(p.charms.worn)) p.charms.worn[sp] = ids.filter((x) => x !== id);
+export function takeOffCharm(p: Profile, id: number): void {
+  p.charms.worn = p.charms.worn.filter((x) => x !== id);
 }
 
 /** keep a found charm (false when the chest is full) */
@@ -399,7 +396,7 @@ export function sellCharm(p: Profile, id: number): number {
     c = p.charms.chest.find((x) => x.id === id);
     if (!c || c.fav) return 0;
     p.charms.chest = p.charms.chest.filter((x) => x.id !== id);
-    unhangCharm(p, id);
+    takeOffCharm(p, id);
   }
   const price = sellPrice(c);
   p.acorns += price;
@@ -484,6 +481,8 @@ export function xpForLevel(level: number): number {
 
 /** Pay out a finished run and record everything. Returns the summary shown to the player. */
 export function finishRun(p: Profile, s: RunState, now = Date.now()): RunSummary {
+  // every finished run earns a ticket for Picnic Plates, the Pantry's card game
+  p.picnic.tickets = Math.min(PICNIC.ticketsMax, p.picnic.tickets + 1);
   const lv = s.setup.levelId;
   const star = s.setup.star;
   const rec = levelRec(p, lv);
@@ -726,8 +725,7 @@ export function friendshipKey(a: string, b: string): string {
 /** the next nearby goals, for the village and the run HUD */
 export function nearGoals(p: Profile): string[] {
   const out: string[] = [];
-  const nu = nextUpgrade(p);
-  if (nu) out.push(p.acorns >= nu.cost ? `You can afford ${nu.track.name} (${fmt(nu.cost)} acorns)` : `${nu.track.name} at ${fmt(nu.cost)} acorns (${fmt(nu.cost - p.acorns)} to go)`);
+  // (no shopping reminders here: the owner asked for none)
   const f = frontier(p);
   const rec = levelRec(p, f);
   const best = rec.best[0] ?? 0;

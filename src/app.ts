@@ -94,21 +94,25 @@ export class App {
           );
         }),
     });
-    setTimeout(() => void this.sync?.start(), 800);
+    setTimeout(() => void this.sync?.start(), 150);
   }
 
-  /** a newer save arrived from the account: keep the current one as a backup and switch (never mid-run) */
+  /**
+   * A newer save arrived from the account (another device played since): keep the current one as a backup and
+   * switch to it, even mid-run, so a run started on the PC carries on on the phone and the old copy here can never
+   * overwrite it. One account, one save.
+   */
   adopt(p: Profile, why: string): void {
-    const inRun = this.screen && 'run' in this.screen && !(this.screen as { flash?: boolean }).flash;
-    if (inRun) {
-      this.pendingAdopt = { p, why };
-      return;
-    }
+    const sc = this.screen as (Screen & { flash?: boolean; discard?: () => void }) | null;
+    const inRun = !!sc && 'run' in sc && !sc.flash;
+    // the run on screen belongs to the old save: it must not write itself into the new one
+    if (inRun) sc.discard?.();
     this.saves.backupNow(this.profile);
     this.profile = p;
     this.applySettings();
-    this.saves.save(p, Date.now(), 0);
-    this.layers.toast(`Loaded ${why}.`, 'combo', 3.5);
+    // keep its own timestamp, so it isn't sent straight back up as if it were new
+    this.saves.save(p, p.updated || Date.now(), 0);
+    this.layers.toast(inRun ? `Carrying on from ${why}.` : `Loaded ${why}.`, 'combo', 3.5);
     this.onProfileReplaced?.();
   }
 
@@ -146,7 +150,10 @@ export class App {
       else this.shown();
     });
     window.addEventListener('blur', () => this.screen?.blur?.());
-    window.addEventListener('pagehide', () => this.saveNow());
+    window.addEventListener('pagehide', () => {
+      this.saveNow();
+      this.sync?.flush();
+    });
     window.addEventListener('beforeunload', () => this.saveNow());
     window.addEventListener('keydown', (e) => {
       if ((e.target as HTMLElement)?.tagName === 'TEXTAREA' || (e.target as HTMLElement)?.tagName === 'INPUT') return;
@@ -218,13 +225,15 @@ export class App {
   private hidden(): void {
     this.screen?.blur?.();
     this.saveNow();
-    void this.sync?.syncNow();
+    this.sync?.flush();
     audio.suspend();
   }
 
   private shown(): void {
     audio.resume();
     this.last = 0;
+    // another device may have played while this one was in the background
+    void this.sync?.syncNow(true);
     const done = tickResearch(this.profile);
     if (done.length) {
       this.layers.toast(`While you were away the Schoolhouse finished: ${done.map((d) => RESEARCH_BY_ID[d]?.name ?? d).join(', ')}`, 'combo', 4);

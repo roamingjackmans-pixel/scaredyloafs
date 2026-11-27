@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { PERK_BY_ID, RANKS } from '../../src/data/charms';
 import { LEVELS } from '../../src/data/levels';
 import { baseRank, charmMatches, charmMods, charmsForRun, rollCharm, sellPrice, type Charm } from '../../src/core/charms';
-import { buildSetup, hangCharm, keepCharm, sellCharm, validTeam } from '../../src/core/meta';
+import { buildSetup, keepCharm, sellCharm, wearCharm, wornCharms } from '../../src/core/meta';
 import { defaultProfile } from '../../src/core/profile';
 import { Rng } from '../../src/core/rng';
 import { Run } from '../../src/core/run';
@@ -55,9 +55,8 @@ describe('collar charms', () => {
     expect(keepCharm(p, a!)).toBe(true);
     expect(sellCharm(p, b!)).toBeGreaterThan(0);
     expect(p.acorns).toBeGreaterThan(0);
-    const sp = validTeam(p)[0]!;
-    expect(hangCharm(p, a!, sp, 0)).toBe(true);
-    expect(p.charms.worn[sp]).toEqual([a]);
+    expect(wearCharm(p, a!)).toBe(true);
+    expect(p.charms.worn).toEqual([a]);
     for (let i = p.charms.chest.length; i < CHEST_SIZE; i++) p.charms.chest.push({ ...p.charms.chest[0]!, id: 10000 + i });
     expect(keepCharm(p, c!)).toBe(false);
   });
@@ -66,7 +65,7 @@ describe('collar charms', () => {
     const p = defaultProfile(0);
     const charm = { id: 1, rank: 6, shape: 'star' as const, style: 'thrift' as const, name: 't', perks: [{ p: 't-start', v: 150 }], level: 'l1', look: 0 };
     p.charms.chest.push(charm);
-    hangCharm(p, 1, validTeam(p)[0]!, 0);
+    wearCharm(p, 1);
     const run = Run.create(buildSetup(p, { levelId: 'l1', star: 0, seed: 1 }));
     const plain = Run.create(buildSetup(defaultProfile(0), { levelId: 'l1', star: 0, seed: 1 }));
     expect(run.s.berries).toBe(plain.s.berries + 150);
@@ -97,5 +96,18 @@ describe('collar charms', () => {
     for (let i = 0; i < 3000; i++) for (const cp of rollCharm(rng, 'l12', 50, i).perks) if (cp.p === 'f-sp' && cp.sp) named.add(cp.sp);
     expect(named.has('quokka')).toBe(true);
     expect(named.size).toBeGreaterThan(10);
+  });
+
+  it('four charms at most, worn by the whole team', () => {
+    const p = defaultProfile(0);
+    for (let i = 1; i <= 6; i++) p.charms.chest.push({ id: i, rank: 2, shape: 'bell', style: 'thrift', name: 'c', perks: [{ p: 't-start', v: 10 }], level: 'l1', look: 0 });
+    for (let i = 1; i <= 4; i++) expect(wearCharm(p, i)).toBe(true);
+    expect(wearCharm(p, 5)).toBe(false);
+    expect(wearCharm(p, 5, 1)).toBe(true);
+    expect(p.charms.worn).toEqual([1, 5, 3, 4]);
+    expect(wornCharms(p)).toHaveLength(4);
+    const run = Run.create(buildSetup(p, { levelId: 'l1', star: 0, seed: 1 }));
+    const plain = Run.create(buildSetup(defaultProfile(0), { levelId: 'l1', star: 0, seed: 1 }));
+    expect(run.s.berries).toBe(plain.s.berries + 40);
   });
 });

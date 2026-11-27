@@ -32,9 +32,11 @@ export const B = {
   bump: 0.28, // a fleeing predator takes this × its max nerve from each one it bumps
   bumpKnock: 0.5, // tiles of knockback
   /** difficulty of the 'flat' curve (FlashGames days and the playstyle check): fixed, so recalibrating levels never changes them */
-  flatTune: 0.32,
+  flatTune: 0.16,
   knockMax: 3, // tiles of knockback a predator can take in all (hits and bumps), so a wall slows but never holds forever
-  bumpRadius: 0.55, // tiles
+  bumpRadius: 0.55, // tiles (old: a fleeing predator's reach as it ran back)
+  poofSeconds: 0.45, // a scared-off predator vanishes in a puff this long
+  poofRadius: 1.15, // tiles: the puff startles (bumps) every predator this close, which can set off a stampede chain
 
   // ---- bounty (berries): bountyBase × type × bountyGrowth^(wave-1) (levels don't change it: in-run economy is local)
   bountyBase: 3,

@@ -1,6 +1,9 @@
 // The village's panels: Workshop, Schoolhouse, Nursery, Lookout Tree, Field Journal, level & team picker, settings
 // (with saves), chores (garden, pantry sorting, brushing), decorating and help.
 import { audio } from '../audio/audio';
+import { tip } from './tips';
+import { picnicPanel } from './picnic';
+import { replayRunTutorial, replayTownTour } from './tutorial';
 import type { App } from '../app';
 import { B } from '../data/balance';
 import { BIG_ONES, BIG_ONE_BY_ID } from '../data/bigones';
@@ -90,7 +93,7 @@ export function workshopPanel(app: App, onChange: () => void): Close {
           'div',
           { class: `item ${unlocked ? '' : 'locked'}` },
           t.group === 'scare' && String(t.per.k).includes('.') ? typeIcon(String(t.per.k).split('.')[1] as 'loud', true) : icon(t.currency === 'pebbles' ? 'star' : 'home'),
-          h('div', { class: 'grow' }, h('h4', null, `${t.name} `, h('span', { class: 'muted' }, `Lv ${lv}`)), h('p', null, t.text), h('p', null, lv ? `Now ${effectText(t, lv)}` : 'Not built yet', maxed ? '' : ` → ${effectText(t, lv + 1)}`), !unlocked ? h('p', null, `Opens after ${LEVEL_BY_ID[t.unlock!]!.name}.`) : null),
+          h('div', { class: 'grow' }, h('h4', null, `${t.name} `, tip(h('span', { class: 'muted' }, `Lv ${lv}`), 'trackLevel')), h('p', null, t.text), h('p', null, lv ? `Now ${effectText(t, lv)}` : 'Not built yet', maxed ? '' : ` → ${effectText(t, lv + 1)}`), !unlocked ? h('p', null, `Opens after ${LEVEL_BY_ID[t.unlock!]!.name}.`) : null),
           maxed
             ? h('span', { class: 'tag' }, 'All done')
             : btn(h('span', { class: 'row', style: 'gap:3px' }, icon(cur), fmt(cost)), () => {
@@ -121,7 +124,7 @@ export function workshopPanel(app: App, onChange: () => void): Close {
     return h(
       'div',
       null,
-      head('Workshop', close, h('span', { class: 'chip' }, icon('acorn'), fmt(p.acorns))),
+      head('Workshop', close, tip(h('span', { class: 'chip' }, icon('acorn'), fmt(p.acorns)), 'acorns')),
       h('p', { class: 'muted' }, 'Permanent upgrades. Every run pays acorns: the farther you get, the more you earn.'),
       tabs(groups.map((g) => g.name), tab, (i) => {
         tab = i;
@@ -180,7 +183,7 @@ export function schoolPanel(app: App, onChange: () => void): Close {
         h(
           'div',
           { class: 'item' },
-          h('span', { class: 'tag' }, `T${r.tier}`),
+          tip(h('span', { class: 'tag' }, `T${r.tier}`), 'tier'),
           h('div', { class: 'grow' }, h('h4', null, r.name, (r.levels ?? 1) > 1 ? h('span', { class: 'muted' }, ` ${lv}/${r.levels}`) : null), h('p', null, r.text), h('p', null, `${fmtTime(researchMs(p, r) / 1000)}`)),
           btn(h('span', { class: 'row', style: 'gap:3px' }, icon('acorn'), fmt(cost)), () => {
             if (slot < 0) {
@@ -200,7 +203,7 @@ export function schoolPanel(app: App, onChange: () => void): Close {
     return h(
       'div',
       null,
-      head('Schoolhouse', close, h('span', { class: 'chip' }, icon('acorn'), fmt(p.acorns))),
+      head('Schoolhouse', close, tip(h('span', { class: 'chip' }, icon('acorn'), fmt(p.acorns)), 'acorns')),
       h('p', { class: 'muted' }, 'Research keeps going while the game is closed (a few hours at most), and finished work waits for you.'),
       slots,
       h('h3', null, 'Study next'),
@@ -596,6 +599,25 @@ export function settingsPanel(app: App, after?: () => void, startTab = 0): Close
           set();
         }, 'Wait for me'), 'Each next wave waits for your tap.'),
         row('Starting speed', choice([0.25, 0.5, 1, 2, 3], s.speed, ['¼×', '½×', '1×', '2×', '3×'], (v) => (s.speed = v))),
+        h('h3', null, 'Tutorials'),
+        h('p', { class: 'muted' }, 'The field tutorial gives one short tip a wave over ten waves: dragging and dropping, stacking, the five types, and what every stat means. The village tour shows each building.'),
+        h('div', { class: 'row' }, btn('Replay the field tutorial', () => {
+          replayRunTutorial(p);
+          app.saveNow();
+          close();
+          const sc = app.screen as { tutorial?: { restart(): void } | null };
+          if (sc?.tutorial) {
+            sc.tutorial.restart();
+            app.layers.toast('The tutorial starts again from the next wave.', '', 3);
+          } else app.layers.toast('The tutorial will play in your next run.', '', 3);
+        }, 'mint'), btn('Replay the village tour', () => {
+          replayTownTour(p);
+          app.saveNow();
+          close();
+          const sc = app.screen as { tour?: { start(): void } };
+          if (sc?.tour) sc.tour.start();
+          else app.layers.toast('The tour will start next time you visit the village.', '', 3);
+        }, 'mint')),
         h('h3', null, 'Easy Chair'),
         h('p', { class: 'muted' }, 'Helpers you\'ve unlocked. Each can be switched off, and the Easy Chair switches on all of them at once.'),
         f.has('autoCall') ? row('Easy Chair (all helpers)', toggle(a.easyChair, (v) => {
@@ -707,48 +729,9 @@ export function gardenPanel(app: App, onChange: () => void): Close {
   });
 }
 
-const SNACKS = [
-  { s: '🍎', shelf: 0 }, { s: '🍐', shelf: 0 }, { s: '🍓', shelf: 0 }, { s: '🥕', shelf: 1 }, { s: '🥔', shelf: 1 }, { s: '🌽', shelf: 1 }, { s: '🥧', shelf: 2 }, { s: '🍪', shelf: 2 }, { s: '🧁', shelf: 2 },
-];
-
+/** the Pantry is Picnic Plates, a card game played with tickets earned by finishing runs (src/ui/picnic.ts) */
 export function pantryPanel(app: App, onChange: () => void): Close {
-  let tray = shuffle(SNACKS.map((x, i) => ({ ...x, i })));
-  const shelves: number[][] = [[], [], []];
-  let picked: number | null = null;
-  return openPanel(app, (close, redraw) => {
-    const p = app.profile;
-    const names = ['Fruit', 'Veg', 'Baking'];
-    const trayEl = h('div', { class: 'row', style: 'gap:6px;justify-content:center;min-height:52px' }, tray.map((x) => h('button', { class: `snack ${picked === x.i ? 'picked' : ''}`, type: 'button', 'aria-label': 'a snack', on: { click: () => {
-      picked = picked === x.i ? null : x.i;
-      audio.play('tap');
-      redraw();
-    } } }, x.s)));
-    const shelfEl = h('div', { class: 'shelves' }, names.map((n, si) => h('button', { class: `shelf ${picked !== null ? 'target' : ''}`, type: 'button', on: { click: () => {
-      if (picked === null) return;
-      const item = tray.find((x) => x.i === picked)!;
-      if (item.shelf !== si) {
-        app.layers.toast(`Hmm, maybe not with the ${n.toLowerCase()}.`, '', 1.4);
-        return;
-      }
-      tray = tray.filter((x) => x.i !== picked);
-      shelves[si]!.push(item.i);
-      picked = null;
-      audio.play('pop');
-      if (!tray.length) {
-        p.chores.sorted++;
-        const id = PANTRY_DECOR[p.chores.sorted % PANTRY_DECOR.length]!;
-        const gift = p.chores.sorted % 3 === 1;
-        if (gift) p.decor.owned[id] = (p.decor.owned[id] ?? 0) + 1;
-        audio.play('levelup');
-        app.layers.toast(gift ? `All tidy! Someone left you a ${DECOR_BY_ID[id]!.name}.` : 'All tidy! The pantry looks lovely.', 'combo', 3);
-        onChange();
-        tray = shuffle(SNACKS.map((x, i) => ({ ...x, i })));
-        shelves.forEach((s) => (s.length = 0));
-      }
-      redraw();
-    } } }, h('b', null, n), h('div', { class: 'row', style: 'gap:2px' }, shelves[si]!.map((i) => h('span', null, SNACKS[i]!.s))))));
-    return h('div', null, head('Pantry', close), h('p', { class: 'muted' }, 'Tap a snack, then tap its shelf. No rush, no wrong answers that matter.'), trayEl, shelfEl, h('p', { class: 'muted', style: 'margin-top:10px' }, `Pantry size in runs: ${B.pantry + Math.round(trackEffect(WORKSHOP.find((w) => w.id === 'w-pantry')!, trackLevel(p, 'w-pantry')).a ?? 0)} snacks (grow it in the Workshop). Sorted ${p.chores.sorted} times.`));
-  }, '');
+  return picnicPanel(app, onChange);
 }
 
 function shuffle<T>(a: T[]): T[] {
@@ -778,7 +761,7 @@ export function decorPanel(app: App, choose: (id: string) => void, onChange: () 
         }, '', { style: 'min-height:60px' }));
       }
     } else if (tab === 2) {
-      return h('div', null, head('Decorate', close, h('span', { class: 'chip' }, icon('pebble'), fmt(p.pebbles))), tabs(['Yours', 'Shop', 'Town style'], tab, (i) => {
+      return h('div', null, head('Decorate', close, tip(h('span', { class: 'chip' }, icon('pebble'), fmt(p.pebbles)), 'pebbles')), tabs(['Yours', 'Shop', 'Town style'], tab, (i) => {
         tab = i;
         redraw();
       }), townStyles(app, onChange, redraw));
@@ -798,7 +781,7 @@ export function decorPanel(app: App, choose: (id: string) => void, onChange: () 
           }, p.pebbles >= d.price! ? '' : 'off', { style: 'min-height:60px' }),
         );
     }
-    return h('div', null, head('Decorate', close, h('span', { class: 'chip' }, icon('pebble'), fmt(p.pebbles))), h('p', { class: 'muted' }, 'Pick something, then tap where it goes. Tap a placed decoration to move it or put it away.'), tabs(['Yours', 'Shop', 'Town style'], tab, (i) => {
+    return h('div', null, head('Decorate', close, tip(h('span', { class: 'chip' }, icon('pebble'), fmt(p.pebbles)), 'pebbles')), h('p', { class: 'muted' }, 'Pick something, then tap where it goes. Tap a placed decoration to move it or put it away.'), tabs(['Yours', 'Shop', 'Town style'], tab, (i) => {
       tab = i;
       redraw();
     }), list);
@@ -862,10 +845,10 @@ export function helpPanel(app: App): Close {
       h('p', null, 'Five ways to scare: ', SCARE_TYPES.map((t) => typeTag(t)), '. Loud bursts around the stack, Spooky works through the shadow (it falls away from the light), Pesky throws things and slows, Startle freezes, Aww makes predators stop and coo, and it spreads.'),
       h('p', null, 'Drop a critter on an ', h('b', null, 'identical one'), ' (same species, same level) on top of a stack and they merge into one stronger critter.'),
       h('p', null, 'Tap a stack to see how it works, reorder it (free), or pick someone up. Tap a critter, then tap where it goes. Stacks next to each other get a ', h('b', null, 'Together bonus'), '.'),
-      h('p', null, 'Predators are never hurt. When their nerve runs out they bolt back the way they came, bumping into the ones behind: a ', h('b', null, 'stampede'), '!'),
+      h('p', null, 'Predators are never hurt. When their nerve runs out they vanish home in a puff that startles the ones right next to them, who can be scared off too: a ', h('b', null, 'stampede'), '!'),
       h('p', null, 'Every 5 waves, pick a picnic treat. Wave 100 brings the level\'s Big One; scare it off and it becomes a friend. When the pantry runs out the run ends, and you keep everything you earned.'),
       h('p', null, h('b', null, 'Playstyles. '), 'Five ways to play, each built on four kinds of critter: Sticky Trap (slow them down: raccoons, otters, piglets, lambs), Flurry (super-fast acts: hamsters, chipmunks, ferrets, cats), Bulwark (hard to get past: hedgehogs, capybaras, baby pandas, ducklings), Long Shadows (bunnies, owlets, red pandas, fennec foxes) and Cuddle Stampede (quokkas, puppies, lambs, ducklings). The more of a style\'s critters are on the field at once, the bigger its bonus.'),
-      h('p', null, h('b', null, 'Collar charms. '), 'Runs find charms: the longer the run, the more you find, and the further you\'ve come, the better they are. Keep or sell them on the summary, then hang them on your pets\' collars (Charms, in the village). A charm works while its pet is on your team.'),
+      h('p', null, h('b', null, 'Collar charms. '), 'Runs find charms: the longer the run, the more you find, and the further you\'ve come, the better they are. Keep or sell them on the summary, then choose four for your team to wear at the Charm Chest, in the village. Every worn charm works for all your critters.'),
       h('p', { class: 'muted' }, 'Keys: Space pause · C call · I invite · B boosts · F Big Friend · U undo · W next wave · 1-5 speed · Tab stacks · Esc menu.'),
       h('p', { class: 'muted' }, 'Some combinations of critters are special. The Field Journal keeps a count, but you\'ll have to find them yourself.'),
     ),

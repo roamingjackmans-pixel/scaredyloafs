@@ -66,6 +66,17 @@ Choices the build prompt left open, in order, with the reason. Newest last.
   difficulty. Coos now share the freeze resistance, which builds with every second of cooing (so a predator is held
   at most about a third of the time), and knockback is capped at 3 tiles per predator. Bulwark, Cuddle and Sticky
   Trap got stronger stack bonuses and charm perks to make up for it.
+- **D26 Scared predators vanish** (owner's request, 2026-11-27): in a puff where they stand; the puff bumps
+  predators within 1.15 tiles, so stampedes are now chain reactions through crowds. The 'flat' difficulty (FlashGames
+  and the playstyle check) dropped to 0.16 to keep those runs about as long as before.
+- **D27 Four charms for the whole team** (owner's rule, 2026-11-27), worn at the Charm Chest, a village building.
+  Double Collars is gone; its 45 pebbles are refunded (save v3).
+- **D28 Tips, tutorials, a growing village** (owner's requests, 2026-11-27): hover/hold/tap tips on every stat;
+  a ten-wave first-run tutorial; one new building per run with its own intro; both tutorials replayable.
+- **D29 Picnic Plates** (owner's request, 2026-11-27): the Pantry's sorting chore became a card game in the
+  deck-building, score-chasing style (original rules, snacks and critter pals, nothing borrowed). Played with
+  tickets from runs so it can't be farmed; rewards are capped at one 30-wave run's acorns.
+- **D30 One account, one save, any device mid-run** (owner's request, 2026-11-27): see DESIGN §6d.
 - **D25 Parallel calibration.** `npm run calibrate` (scripts/calibrate-par.mjs) tries 20 difficulty factors per level
   at once, each in its own process, and keeps the closest to the time target: about 10 minutes for 18 levels instead
   of an hour or more. The one-at-a-time bisection stays as `npm run calibrate:slow`.

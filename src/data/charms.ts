@@ -1,4 +1,4 @@
-// Collar charms: random loot hung on your pets' collars. Each charm has up to three good perks, and each good perk may
+// Collar charms: random loot your team wears, four at a time, each working for every critter. Each charm has up to three good perks, and each good perk may
 // come with one bad perk (which may or may not matter to the way you play). Perks belong to a playstyle
 // (src/data/styles.ts) or to "thrift" (helps everyone a little), and many name a species ("Quokka stacks act 30%
 // faster"), so two players' best strategies drift apart with the loot they find.
@@ -57,8 +57,8 @@ export const PERKS: PerkDef[] = [
   { id: 'b-restock', style: 'bulwark', text: '+{v} snacks restocked each wave', max: [1.2, 2.2], mods: (v) => [add('restock', Math.round(v * 10) / 10)] },
   { id: 'b-courage', style: 'bulwark', text: '+{v} courage on every stack', max: [2, 3.5], mods: (v) => [add('courage', Math.round(v * 10) / 10)] },
   { id: 'b-knock', style: 'bulwark', text: 'Hits knock predators back {v} tiles', max: [0.2, 0.4], mods: (v) => [add('knock', Math.round(v * 100) / 100)] },
-  { id: 'b-boss', style: 'bulwark', text: 'Pack leaders and Big Ones have {v} less nerve', max: [0.35, 0.5], pct: true, mods: (v) => [less('bossNerve', v)] },
-  { id: 'b-sp', style: 'bulwark', text: '{sp} stacks are {v} scarier', max: [0.6, 0.95], pct: true, species: true, mods: (v, sp) => [x('power', v, sp)] },
+  { id: 'b-boss', style: 'bulwark', text: 'Pack leaders and Big Ones have {v} less nerve', max: [0.45, 0.6], pct: true, mods: (v) => [less('bossNerve', v)] },
+  { id: 'b-sp', style: 'bulwark', text: '{sp} stacks are {v} scarier', max: [0.85, 1.25], pct: true, species: true, mods: (v, sp) => [x('power', v, sp)] },
   { id: 'b-freeze', style: 'bulwark', text: 'Freezes last {v} longer', max: [0.35, 0.6], pct: true, mods: (v) => [x('freeze', v)] },
   // ---------------------------------------------------------------- Long Shadows
   { id: 's-len', style: 'shadow', text: 'Shadows are {v} longer', max: [0.3, 0.5], pct: true, mods: (v) => [x('shadow', v)] },
@@ -68,12 +68,12 @@ export const PERKS: PerkDef[] = [
   { id: 's-sp', style: 'shadow', text: '{sp} stacks are {v} scarier', max: [0.4, 0.65], pct: true, species: true, mods: (v, sp) => [x('power', v, sp)] },
   { id: 's-wide', style: 'shadow', text: 'Shadows are {v} wider', max: [0.3, 0.5], pct: true, mods: (v) => [x('shadowWidth', v)] },
   // ---------------------------------------------------------------- Cuddle Stampede
-  { id: 'u-aww', style: 'cuddle', text: 'Aww stacks are {v} scarier', max: [0.45, 0.7], pct: true, mods: (v) => [x('power.aww', v)] },
+  { id: 'u-aww', style: 'cuddle', text: 'Aww stacks are {v} scarier', max: [0.55, 0.85], pct: true, mods: (v) => [x('power.aww', v)] },
   { id: 'u-spread', style: 'cuddle', text: 'Aww spreads {v} more', max: [0.4, 0.65], pct: true, mods: (v) => [x('spread', v)] },
-  { id: 'u-bump', style: 'cuddle', text: 'Stampede bumps hit {v} harder', max: [0.6, 1], pct: true, mods: (v) => [x('bumpAll', v)] },
+  { id: 'u-bump', style: 'cuddle', text: 'Stampede bumps hit {v} harder', max: [0.9, 1.4], pct: true, mods: (v) => [x('bumpAll', v)] },
   { id: 'u-loud', style: 'cuddle', text: 'Loud stacks are {v} scarier', max: [0.35, 0.55], pct: true, mods: (v) => [x('power.loud', v)] },
   { id: 'u-coo', style: 'cuddle', text: 'Predators coo {v} longer', max: [0.4, 0.7], pct: true, mods: (v) => [x('coo', v)] },
-  { id: 'u-sp', style: 'cuddle', text: '{sp} stacks are {v} scarier', max: [0.4, 0.65], pct: true, species: true, mods: (v, sp) => [x('power', v, sp)] },
+  { id: 'u-sp', style: 'cuddle', text: '{sp} stacks are {v} scarier', max: [0.55, 0.85], pct: true, species: true, mods: (v, sp) => [x('power', v, sp)] },
   // ---------------------------------------------------------------- Thrift: a little help for everyone
   { id: 't-berries', style: 'thrift', text: 'Predators drop {v} more berries', max: [0.15, 0.3], pct: true, mods: (v) => [x('bounty', v)] },
   { id: 't-calls', style: 'thrift', text: 'Calls cost {v} less', max: [0.08, 0.15], pct: true, mods: (v) => [less('callCost', v)] },
@@ -125,4 +125,5 @@ export type CharmShape = (typeof CHARM_SHAPES)[number];
 /** charm chest size */
 export const CHEST_SIZE = 1000;
 /** charms each pet can wear */
-export const SLOTS_PER_PET = 2;
+/** charms worn at once: they work for the whole team (owner's rule, 2026-11-27) */
+export const CHARM_SLOTS = 4;

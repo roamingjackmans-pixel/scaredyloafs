@@ -487,16 +487,15 @@ export class FieldRenderer {
         if (lone && (t * 0.2 + ph) % 1 < 0.25) pose = 'nervous';
       }
       if (gulp) pose = 'nervous';
-      // arrival: drop in, squash, maybe trip
+      // arrival: drop in and squash (critters always land upright)
       const at = this.arriveT.get(m.uid);
       let dy = 0;
-      let rot = 0;
+      const rot = 0;
       let sq = 1;
       if (at !== undefined && !reduce) {
         const k = t - at;
         if (k < 0.3) dy = -26 * (1 - k / 0.3) * (1 - k / 0.3);
         else if (k < 0.42) sq = 0.8;
-        else if (k < 1.1 && m.uid % 4 === 0) rot = Math.PI / 2 * (k < 0.8 ? 1 : (1.1 - k) / 0.3);
         if (k > 2) this.arriveT.delete(m.uid);
       }
       const mt = this.mergeT.get(m.uid);
@@ -547,7 +546,7 @@ export class FieldRenderer {
     const flip = this.face.get(p.uid) ?? false;
     const step = Math.floor((p.age * (p.state === 1 ? 8 : 4)) % 2);
     let pose: PredPose = step ? 'walk1' : 'walk0';
-    if (p.state === 1) pose = step ? 'flee1' : 'flee0';
+    if (p.state === 1) pose = 'scared';
     else if (p.freeze > 0) pose = 'scared';
     else if (p.coo > 0) pose = 'sheepish';
     else if (p.hidden) pose = 'sneak';
@@ -561,6 +560,14 @@ export class FieldRenderer {
       ctx.fillRect(Math.round(p.x * T) - 4, Math.round(p.y * T) + 2, 8, 3);
       ctx.fillStyle = '#a6744a';
       ctx.fillRect(Math.round(p.x * T) - 3, Math.round(p.y * T) + 1, 6, 2);
+      return;
+    }
+    if (p.state === 1) {
+      // scared off: a little hop and a fade, right where it stood (no running back down the path)
+      const k = 1 - Math.max(0, p.poof ?? 0) / B.poofSeconds;
+      ctx.globalAlpha = Math.max(0, 1 - k);
+      ctx.drawImage(img, x, y - (reduce ? 0 : Math.round(k * 5)));
+      ctx.globalAlpha = 1;
       return;
     }
     ctx.globalAlpha = p.hidden ? 0.28 : 1;
@@ -586,7 +593,6 @@ export class FieldRenderer {
       ctx.fillStyle = '#9cd3f0';
       ctx.fillRect(Math.round(p.x * T) + 5, y + 4 + Math.floor(t * 4) % 3, 1, 2);
     }
-    if (p.state === 1 && Math.random() < 0.35 * (this.settings?.particles ?? 0.8)) this.parts.push({ x: p.x * T, y: p.y * T + 2, vx: 0, vy: -4, life: 0, max: 0.5, kind: 'dust', color: '#e8dcc6' });
   }
 
   private drawShot(ctx: CanvasRenderingContext2D, sp: string, x: number, y: number): void {

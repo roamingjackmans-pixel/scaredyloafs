@@ -205,3 +205,22 @@ describe('holds wear off', () => {
     expect(holds[3]).toBeLessThan(holds[1]!);
   });
 });
+
+describe('scared predators vanish where they stand', () => {
+  it('no running back: a puff, then gone', () => {
+    const run = Run.create(buildSetup(defaultProfile(0), { levelId: 'l1', star: 0, seed: 5 }));
+    const any = run as any;
+    any.spawn({ at: 0, kind: 'badger', boss: 0, wave: 1 });
+    const p = run.s.preds[run.s.preds.length - 1] as unknown as Record<string, any>;
+    p.d = 12;
+    for (let i = 0; i < 5; i++) run.step(1 / 30);
+    p.nerve = 0;
+    run.step(1 / 30);
+    expect(p.state).toBe(1);
+    const d = p.d;
+    for (let i = 0; i < Math.ceil((B.poofSeconds / 2) * 30); i++) run.step(1 / 30);
+    expect(p.d).toBe(d);
+    for (let i = 0; i < Math.ceil(B.poofSeconds * 30) + 2; i++) run.step(1 / 30);
+    expect(p.state).toBe(2);
+  });
+});

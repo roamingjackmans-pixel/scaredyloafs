@@ -462,7 +462,7 @@ HHPHHHHHHVHH
 
 #### l15: Snowball Slope
 
-A long snowy slope. Anything that runs away up it tumbles into a snowball and bowls the rest over.
+A long snowy slope. Every scared-off puff sends snow flying, startling everyone nearby.
 
 - Light: sun, shadows fall at 290°; time evening
 - Twists: snowballs 1.6, snow 0.9
@@ -700,7 +700,7 @@ HHHHPHHHVHHH
 | Zoo Day | Seven different species on top of stacks at once. Every stack ×1.3. |
 | Village Fair | Twelve stacks on the board. Together bonus ×1.5 everywhere. |
 
-## Workshop (21 tracks)
+## Workshop (20 tracks)
 
 | track | effect | cost |
 | --- | --- | --- |
@@ -723,7 +723,6 @@ HHHHPHHHVHHH
 | Picnic Table | +1 treat reroll per level. | 120 × 2.2^level acorns, max 3 |
 | Stepladder | Stacks can be one critter taller. | 30, 90 pebbles |
 | Bigger Picnic Rug | One more species on your team. | 25, 80 pebbles |
-| Double Collars | Every pet can wear a second collar charm. | 45 pebbles |
 | Big Hamper | Four treats to choose from at every picnic. | 70 pebbles |
 
 ## Playstyles (5)
@@ -758,8 +757,8 @@ Ranks: Scrap (30%), Tin (42%), Copper (55%), Silver (70%), Gold (85%), Starlight
 | +X snacks restocked each wave | Bulwark | 1.2–2.2 |
 | +X courage on every stack | Bulwark | 2–3.5 |
 | Hits knock predators back X tiles | Bulwark | 0.2–0.4 |
-| Pack leaders and Big Ones have X less nerve | Bulwark | 35–50% |
-| {sp} stacks are X scarier | Bulwark | 60–95% |
+| Pack leaders and Big Ones have X less nerve | Bulwark | 45–60% |
+| {sp} stacks are X scarier | Bulwark | 85–125% |
 | Freezes last X longer | Bulwark | 35–60% |
 | Shadows are X longer | Long Shadows | 30–50% |
 | Spooky stacks are X scarier | Long Shadows | 35–55% |
@@ -767,12 +766,12 @@ Ranks: Scrap (30%), Tin (42%), Copper (55%), Silver (70%), Gold (85%), Starlight
 | At night every stack is X scarier | Long Shadows | 40–70% |
 | {sp} stacks are X scarier | Long Shadows | 40–65% |
 | Shadows are X wider | Long Shadows | 30–50% |
-| Aww stacks are X scarier | Cuddle Stampede | 45–70% |
+| Aww stacks are X scarier | Cuddle Stampede | 55–85% |
 | Aww spreads X more | Cuddle Stampede | 40–65% |
-| Stampede bumps hit X harder | Cuddle Stampede | 60–100% |
+| Stampede bumps hit X harder | Cuddle Stampede | 90–140% |
 | Loud stacks are X scarier | Cuddle Stampede | 35–55% |
 | Predators coo X longer | Cuddle Stampede | 40–70% |
-| {sp} stacks are X scarier | Cuddle Stampede | 40–65% |
+| {sp} stacks are X scarier | Cuddle Stampede | 55–85% |
 | Predators drop X more berries | Thrift | 15–30% |
 | Calls cost X less | Thrift | 8–15% |
 | +X starting berries | Thrift | 60–150 |
@@ -791,6 +790,43 @@ Ranks: Scrap (30%), Tin (42%), Copper (55%), Silver (70%), Gold (85%), Starlight
 | *but* loud stacks are X less scary | Cuddle Stampede | 8–15% |
 | *but* calls cost X more | Thrift | 5–10% |
 | *but* predators drop X fewer berries | Thrift | 5–10% |
+
+## Picnic Plates (the Pantry)
+
+4 plates a game, up to 5 cards each, 3 swaps, up to 3 pals. Baskets: A nibble 0+, Bronze basket 800+, Silver basket 1800+, Gold basket 3500+.
+
+| combo | chips × mult |
+| --- | --- |
+| Picnic Run: Five in a row, all the same snack. | 100 × 8 |
+| Four Alike: Four cards with the same number. | 60 × 7 |
+| Full Table: Three alike and a pair. | 40 × 4 |
+| Full Basket: Five of the same snack. | 35 × 4 |
+| Run: Five numbers in a row. | 30 × 4 |
+| Three Alike: Three cards with the same number. | 30 × 3 |
+| Two Pairs: Two pairs of numbers. | 20 × 2 |
+| Pair: Two cards with the same number. | 10 × 2 |
+| Single Snack: Just your best card. | 5 × 1 |
+
+| picnic pal | what it does |
+| --- | --- |
+| Hamster: Seed Stash | +3 mult for every Acorn card in a plate. |
+| Raccoon: Berry Pie | +12 chips for every Berry card in a plate. |
+| Piglet: Truffle Snout | +12 chips for every Mushroom card in a plate. |
+| Hedgehog: Honey Prickles | +3 mult for every Honey card in a plate. |
+| Lamb: Clover Patch | +3 mult for every Clover card in a plate. |
+| Bunny: Hop Along | Runs and Picnic Runs: ×2 mult. |
+| Fennec Fox: Big Ears | Full Baskets and Picnic Runs: ×2 mult. |
+| Duckling: Pond Pals | Pairs and Two Pairs: +4 mult. |
+| Ferret: Wiggle | Three Alike, Full Table and Four Alike: +5 mult. |
+| Capybara: Calm Bath | +40 chips on every plate. |
+| Quokka: Big Smile | ×1.5 mult on every plate. |
+| Puppy: Fetch | +2 mult for every card you serve. |
+| Red Panda: Little Bites | ×2.5 mult when you serve three cards or fewer. |
+| Sea Otter: Shell Juggle | Two more swaps. |
+| Chipmunk: Cheek Pouches | One more card in your hand. |
+| Owlet: Night Feast | Runs, Full Baskets and Full Tables: +4 mult. |
+| Cat: Curious Paws | Pairs, Two Pairs and Three Alike: ×1.8 mult. |
+| Baby Panda: Bamboo Snack | +60 chips on every plate. |
 
 ## Research (26)
 

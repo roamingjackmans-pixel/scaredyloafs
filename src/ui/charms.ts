@@ -1,16 +1,17 @@
-// Collar charm screens: the Charm Chest (up to 1000, searchable by playstyle or by perk), hanging charms on your pets'
-// collars, and keeping or selling a run's finds right on the summary.
+// Collar charm screens: the Charm Chest (a place in the village; up to 1000 charms, searchable by playstyle or by
+// perk), the four charms the whole team wears, and keeping or selling a run's finds right on the summary.
 import { audio } from '../audio/audio';
 import type { App } from '../app';
 import { CHEST_SIZE, PERK_STYLE_NAMES, RANKS, type PerkStyle } from '../data/charms';
 import { SPECIES_BY_ID } from '../data/species';
 import { STYLES } from '../data/styles';
 import { charmMatches, charmScore, perkStyle, perkText, rankName, sellPrice, type Charm } from '../core/charms';
-import { charmSlots, hangCharm, keepCharm, sellCharm, unhangCharm, validTeam, wearerOf } from '../core/meta';
+import { charmSlots, isWorn, keepCharm, sellCharm, takeOffCharm, validTeam, wearCharm } from '../core/meta';
 import { fmt } from '../core/num';
 import { charmCanvas } from '../render/sprites/charms';
 import { critterPic, pic } from './common';
 import { btn, clear, h, icon, put } from './dom';
+import { tip } from './tips';
 
 /** replace an element's children (nulls are skipped) */
 function setKids(el: HTMLElement, ...kids: Parameters<typeof put>[1][]): void {
@@ -31,9 +32,9 @@ export function charmIcon(c: Charm, cls = ''): HTMLCanvasElement {
   return pic(charmCanvas(c, 3), cls);
 }
 
-/** one charm as a card: icon, name, rank, perks (good in green, bad in pink), who wears it */
+/** one charm as a card: icon, name, rank, perks (good in green, bad in pink), whether it's worn */
 export function charmCard(app: App, c: Charm, actions: (HTMLElement | null)[] = []): HTMLElement {
-  const wearer = wearerOf(app.profile, c.id);
+  const worn = isWorn(app.profile, c.id);
   const rankColor = RANKS[c.rank - 1]!.metal[2];
   return h(
     'div',
@@ -42,20 +43,20 @@ export function charmCard(app: App, c: Charm, actions: (HTMLElement | null)[] = 
     h(
       'div',
       { class: 'grow' },
-      h('h4', null, c.fav ? '★ ' : '', c.name, ' ', h('span', { class: 'tag', style: `color:${rankColor}` }, rankName(c.rank)), ' ', h('span', { class: 'tag' }, PERK_STYLE_NAMES[c.style])),
+      h('h4', null, c.fav ? '★ ' : '', c.name, ' ', tip(h('span', { class: 'tag', style: `color:${rankColor}` }, rankName(c.rank)), 'rank'), ' ', tip(h('span', { class: 'tag' }, PERK_STYLE_NAMES[c.style]), 'charmStyle')),
       h(
         'ul',
         { style: 'margin:4px 0 0;padding-left:16px;font-size:.84rem;line-height:1.35' },
         c.perks.map((cp) => h('li', null, h('span', { style: 'color:var(--mint);font-weight:700' }, perkText(cp)), cp.bad ? h('div', { style: 'color:var(--rose)' }, `but ${perkText(cp.bad).replace(/^./, (m) => m.toLowerCase())}`) : null)),
       ),
-      wearer ? h('p', { class: 'muted', style: 'font-size:.78rem;margin:4px 0 0' }, `On ${SPECIES_BY_ID[wearer]?.name ?? wearer}'s collar`) : null,
+      worn ? h('p', { style: 'font-size:.8rem;margin:4px 0 0;color:var(--honey);font-weight:800' }, 'Worn: working for your whole team') : null,
       actions.length ? h('div', { class: 'row', style: 'margin-top:6px;gap:6px' }, actions) : null,
     ),
   );
 }
 
-/** the Charm Chest; in pick mode, choosing a charm hangs it on a pet */
-export function chestPanel(app: App, opts: { pick?: { sp: string; slot: number }; onChange?: () => void } = {}): () => void {
+/** the Charm Chest; in pick mode, choosing a charm wears it in that slot */
+export function chestPanel(app: App, opts: { pick?: { slot: number }; onChange?: () => void } = {}): () => void {
   let style: PerkStyle | 'all' | 'worn' = 'all';
   let query = '';
   let sort: 'new' | 'rank' | 'team' = opts.pick ? 'team' : 'new';
@@ -71,7 +72,7 @@ export function chestPanel(app: App, opts: { pick?: { sp: string; slot: number }
   const draw = (): void => {
     const p = app.profile;
     const team = validTeam(p);
-    let list = p.charms.chest.filter((c) => (style === 'all' ? true : style === 'worn' ? !!wearerOf(p, c.id) : c.style === style || c.perks.some((x) => perkStyle(x.p) === style)));
+    let list = p.charms.chest.filter((c) => (style === 'all' ? true : style === 'worn' ? isWorn(p, c.id) : c.style === style || c.perks.some((x) => perkStyle(x.p) === style)));
     if (query.trim()) list = list.filter((c) => charmMatches(c, query));
     if (sort === 'rank') list = [...list].sort((a, b) => b.rank - a.rank || b.perks.length - a.perks.length);
     else if (sort === 'team') list = [...list].sort((a, b) => charmScore(b, team) - charmScore(a, team));
@@ -79,22 +80,27 @@ export function chestPanel(app: App, opts: { pick?: { sp: string; slot: number }
     const cards = list.slice(0, shown).map((c) => {
       const actions: HTMLElement[] = [];
       if (opts.pick) {
-        actions.push(btn(`Hang on ${SPECIES_BY_ID[opts.pick.sp]?.name}`, () => {
-          hangCharm(p, c.id, opts.pick!.sp, opts.pick!.slot);
+        actions.push(btn('Wear this', () => {
+          wearCharm(p, c.id, opts.pick!.slot);
           audio.play('merge', 2);
           opts.onChange?.();
           close();
         }, 'primary'));
       } else {
-        actions.push(btn(wearerOf(p, c.id) ? 'Take off' : 'Hang on…', () => {
-          if (wearerOf(p, c.id)) {
-            unhangCharm(p, c.id);
+        actions.push(btn(isWorn(p, c.id) ? 'Take off' : 'Wear', () => {
+          if (isWorn(p, c.id)) {
+            takeOffCharm(p, c.id);
+            opts.onChange?.();
             draw();
-          } else hangOnPicker(app, c, () => {
+          } else if (wearCharm(p, c.id)) {
+            audio.play('merge', 2);
+            opts.onChange?.();
+            draw();
+          } else swapPicker(app, c, () => {
             opts.onChange?.();
             draw();
           });
-        }));
+        }, isWorn(p, c.id) ? '' : 'mint'));
         actions.push(btn(c.fav ? '★ Kept safe' : '☆ Keep safe', () => {
           c.fav = !c.fav;
           draw();
@@ -115,7 +121,7 @@ export function chestPanel(app: App, opts: { pick?: { sp: string; slot: number }
       draw();
     }, style === id ? 'primary' : '', { style: 'min-height:36px;font-size:.8rem;padding:4px 10px' });
     setKids(body, 
-      h('div', { class: 'panel-head' }, h('h2', null, opts.pick ? `A charm for ${SPECIES_BY_ID[opts.pick.sp]?.name}` : 'Charm Chest'), h('span', { class: 'chip' }, `${p.charms.chest.length} / ${CHEST_SIZE}`), btn(icon('close'), () => close(), 'ghost', { 'aria-label': 'Close' })),
+      h('div', { class: 'panel-head' }, h('h2', null, opts.pick ? `Charm for slot ${opts.pick.slot + 1}` : 'Charm Chest'), tip(h('span', { class: 'chip' }, `${p.charms.chest.length} / ${CHEST_SIZE}`), 'chest'), btn(icon('close'), () => close(), 'ghost', { 'aria-label': 'Close' })),
       search,
       h('div', { class: 'tabs', style: 'margin-top:6px' }, chip('all', 'All'), chip('worn', 'Worn'), STYLE_FILTERS.map((f) => chip(f.id, f.label))),
       h('div', { class: 'row', style: 'margin-bottom:6px' }, h('span', { class: 'muted', style: 'font-size:.85rem' }, `${list.length} charm${list.length === 1 ? '' : 's'} · sort:`), (['new', 'rank', 'team'] as const).map((k) => btn({ new: 'Newest', rank: 'Best rank', team: 'Best for my team' }[k], () => {
@@ -134,64 +140,62 @@ export function chestPanel(app: App, opts: { pick?: { sp: string; slot: number }
   return close;
 }
 
-function hangOnPicker(app: App, c: Charm, done: () => void): void {
+/** all four slots are full: which charm should this one replace? */
+function swapPicker(app: App, c: Charm, done: () => void): void {
   const p = app.profile;
-  const team = validTeam(p);
   let close: () => void = () => {};
-  const slots = charmSlots(p);
+  const byId = new Map(p.charms.chest.map((x) => [x.id, x]));
   const list = h(
     'div',
     { class: 'list' },
-    team.map((sp) => {
-      const worn = p.charms.worn[sp] ?? [];
-      return btn(h('span', { class: 'row' }, critterPic(sp, 'sm'), `${SPECIES_BY_ID[sp]!.name} (${worn.length}/${slots})`), () => {
-        const slot = worn.length < slots ? worn.length : 0;
-        hangCharm(p, c.id, sp, slot);
+    p.charms.worn.map((id, slot) => {
+      const w = byId.get(id);
+      return btn(h('span', { class: 'row' }, w ? charmIcon(w, 'sm') : null, w ? `${w.name} (${rankName(w.rank)})` : 'Empty'), () => {
+        wearCharm(p, c.id, slot);
         audio.play('merge', 2);
         close();
         done();
       }, '', { style: 'justify-content:flex-start' });
     }),
   );
-  close = app.layers.modal(h('div', null, h('h3', { style: 'margin-top:0' }, `Hang ${c.name} on…`), h('p', { class: 'muted' }, 'Charms work while their pet is on your team. A full collar swaps out its first charm.'), list));
+  close = app.layers.modal(h('div', null, h('h3', { style: 'margin-top:0' }, `Wear ${c.name} instead of…`), h('p', { class: 'muted' }, `Your team wears ${charmSlots()} charms at once. The one you swap out goes back in the chest.`), list));
 }
 
-/** each team pet's collar, with its hooks */
-export function collarsPanel(app: App, onChange: () => void): () => void {
+/** the four charms the whole team wears, and the way into the chest */
+export function charmsPanel(app: App, onChange: () => void): () => void {
   const body = h('div');
   let close: () => void = () => {};
   const draw = (): void => {
     const p = app.profile;
     const team = validTeam(p);
-    const slots = charmSlots(p);
     const byId = new Map(p.charms.chest.map((c) => [c.id, c]));
     const styles = STYLES.map((s) => ({ s, n: s.species.filter((sp) => team.includes(sp)).length })).filter((x) => x.n >= 2);
-    setKids(body, 
-      h('div', { class: 'panel-head' }, h('h2', null, 'Collars'), btn('Charm Chest', () => chestPanel(app, { onChange: () => {
+    const slots = Array.from({ length: charmSlots() }, (_, i) => {
+      const c = byId.get(p.charms.worn[i] ?? -1);
+      const pick = (): void => {
+        chestPanel(app, { pick: { slot: Math.min(i, p.charms.worn.length) }, onChange: () => {
+          onChange();
+          draw();
+        } });
+      };
+      return c
+        ? h('div', { class: 'item' }, charmIcon(c), h('div', { class: 'grow' }, h('h4', null, c.name, ' ', tip(h('span', { class: 'tag', style: `color:${RANKS[c.rank - 1]!.metal[2]}` }, rankName(c.rank)), 'rank')), h('p', null, c.perks.map((cp) => perkText(cp)).join(' · '))), h('div', { class: 'stack', style: 'gap:4px' }, btn('Swap', pick, '', { style: 'min-height:40px' }), btn('Take off', () => {
+            takeOffCharm(p, c.id);
+            onChange();
+            draw();
+          }, 'ghost', { style: 'min-height:40px' })))
+        : h('button', { class: 'item btn', type: 'button', style: 'justify-content:flex-start;width:100%;min-height:64px', 'aria-label': `Empty charm slot ${i + 1}`, on: { click: pick } }, h('span', { style: 'font-size:1.6rem;opacity:.5;width:48px;text-align:center' }, '+'), h('span', { class: 'muted' }, `Empty slot: tap to choose a charm`));
+    });
+    setKids(body,
+      h('div', { class: 'panel-head' }, h('h2', null, 'Charm Chest'), tip(h('span', { class: 'chip' }, `${p.charms.chest.length} / ${CHEST_SIZE}`), 'chest'), btn(icon('close'), () => close(), 'ghost', { 'aria-label': 'Close' })),
+      h('p', { class: 'muted' }, `Your team wears ${charmSlots()} collar charms at once, and every one works for all your critters.`),
+      styles.length ? h('div', { class: 'row', style: 'margin-bottom:8px' }, styles.map(({ s, n }) => tip(h('span', { class: 'tag', style: `border:2px solid ${s.color}` }, `${s.name} ${n}/4`), 'style', s.tiers.filter((x) => x.n <= n).map((x) => x.text).join(' ') || `${s.name} needs 2 of its critters on the board.`))) : null,
+      h('h3', null, 'Worn'),
+      h('div', { class: 'list' }, slots),
+      btn(`Open the chest (${p.charms.chest.length})`, () => chestPanel(app, { onChange: () => {
         onChange();
         draw();
-      } })), btn(icon('close'), () => close(), 'ghost', { 'aria-label': 'Close' })),
-      h('p', { class: 'muted' }, `Each pet on your team wears up to ${slots} charm${slots > 1 ? 's' : ''}. Tap a hook to choose one.`),
-      styles.length ? h('div', { class: 'row', style: 'margin-bottom:8px' }, styles.map(({ s, n }) => h('span', { class: 'tag', style: `border:2px solid ${s.color}` }, `${s.name} ${n}/4`))) : null,
-      h(
-        'div',
-        { class: 'list' },
-        team.map((sp) =>
-          h(
-            'div',
-            { class: 'item' },
-            critterPic(sp),
-            h('div', { class: 'grow' }, h('h4', null, SPECIES_BY_ID[sp]!.name), h('p', null, STYLES.filter((s) => s.species.includes(sp)).map((s) => s.name).join(' · ') || ' ')),
-            Array.from({ length: slots }, (_, i) => {
-              const c = byId.get((p.charms.worn[sp] ?? [])[i] ?? -1);
-              return h('button', { class: 'btn', type: 'button', 'aria-label': c ? `${c.name}: change` : 'Empty hook', style: 'min-width:56px;min-height:56px;padding:2px', on: { click: () => chestPanel(app, { pick: { sp, slot: Math.min(i, (p.charms.worn[sp] ?? []).length) }, onChange: () => {
-                onChange();
-                draw();
-              } }) } }, c ? charmIcon(c, 'sm') : h('span', { style: 'font-size:1.4rem;opacity:.5' }, '+'));
-            }),
-          ),
-        ),
-      ),
+      } }), 'primary wide', { style: 'margin-top:10px' }),
     );
   };
   draw();

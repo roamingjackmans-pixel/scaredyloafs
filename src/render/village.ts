@@ -28,7 +28,18 @@ export const LOTS: Lot[] = [
   { kind: 'lookout', x: 1, y: 7, label: 'Lookout Tree' },
   { kind: 'pantry', x: 9, y: 7, label: 'Pantry' },
   { kind: 'garden', x: 5, y: 12, label: 'Garden' },
+  { kind: 'chest', x: 9, y: 12, label: 'Charm Chest' },
 ];
+
+/**
+ * Buildings go up one at a time, one after each finished run, so the village is easy to take in (owner's request,
+ * 2026-11-27). Players with more runs than this see them all. Their lots stay reserved meanwhile.
+ */
+export const BUILT_AFTER: Record<string, number> = { workshop: 1, school: 2, chest: 3, nursery: 4, pantry: 5, garden: 6, lookout: 7 };
+
+export function isBuilt(p: Profile, kind: string): boolean {
+  return p.totals.runs >= (BUILT_AFTER[kind] ?? 0);
+}
 
 /** tiles that are path (the village lane) */
 const LANE: string[] = [
@@ -122,6 +133,8 @@ export function tierOf(p: Profile, kind: BuildingKind): number {
       return steps(Object.values(p.levels).filter((l) => l.cleared[0]).length, [2, 5, 10, 16]);
     case 'pantry':
       return steps(p.workshop['w-pantry'] ?? 0, [5, 15, 30, 50]);
+    case 'chest':
+      return steps(p.charms.chest.length, [10, 50, 200, 500]);
     default:
       return 0;
   }
@@ -251,6 +264,17 @@ export class VillageRenderer {
     fountain(ctx, (FOUNTAIN.x + 1) * T, FOUNTAIN.y * T + 8, look);
     bunting(ctx, 3 * T + 4, 9 * T - 4, 4 * T + 2, ['#f07a8a', '#8fd3c8', '#f6d55c', '#b49ae6']);
     for (const l of LOTS) {
+      if (!isBuilt(p, l.kind)) {
+        // a plot waiting for its building: four little stakes and a string
+        const x0 = l.x * T + 4;
+        const y0 = l.y * T + 10;
+        px(x0, y0, '#d9cbb4', 22, 1);
+        px(x0, y0 + 18, '#d9cbb4', 22, 1);
+        px(x0, y0, '#d9cbb4', 1, 18);
+        px(x0 + 21, y0, '#d9cbb4', 1, 19);
+        for (const [sx, sy] of [[0, 0], [21, 0], [0, 18], [21, 18]] as const) px(x0 + sx - 1, y0 + sy - 3, '#8a5a33', 2, 5);
+        continue;
+      }
       townBuilding(ctx, l.kind as Kind, l.x * T, l.y * T, tierOf(p, l.kind), look);
       if (l.kind === 'garden') gardenPlants(ctx, l.x * T, l.y * T, p.garden.plots);
     }

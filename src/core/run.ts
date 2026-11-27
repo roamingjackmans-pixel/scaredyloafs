@@ -41,7 +41,7 @@ export interface Pred {
   d: number;
   x: number;
   y: number;
-  /** 0 walking, 1 fleeing, 2 gone */
+  /** 0 walking, 1 scared off (vanishing in a puff), 2 gone */
   state: 0 | 1 | 2;
   wave: number;
   freeze: number;
@@ -49,6 +49,8 @@ export interface Pred {
   resist: number;
   /** tiles of knockback taken so far (each predator can only be pushed back so far: no endless holds) */
   knocked?: number;
+  /** seconds left of its puff once scared off */
+  poof?: number;
   coo: number;
   slows: [number, number, number][]; // [source, amount, time left]
   dots: [number, number, number][]; // [per second, time left, source spot]
@@ -1143,12 +1145,9 @@ export class Run {
       if (p.resist > 0) p.resist = Math.max(0, p.resist - (B.scare.startle.resist / B.scare.startle.resistFade) * dt);
       if (p.chargeT > 0) p.chargeT -= dt;
       if (p.state === 1) {
-        // fleeing: back the way it came, bumping everyone it passes
-        p.d -= p.speed * B.fleeSpeed * dt * (p.boss === 2 ? 1.2 : 1);
-        const pos = routePos(route, p.d);
-        p.x = pos.x;
-        p.y = pos.y;
-        if (p.d <= -0.5) p.state = 2;
+        // scared off: it vanishes where it stands in a little puff (off home!), startling everyone right next to it
+        p.poof = (p.poof ?? B.poofSeconds) - dt;
+        if (p.poof <= 0) p.state = 2;
         continue;
       }
       // dots (Aww)
@@ -1717,7 +1716,7 @@ export class Run {
     const snow = this.twist('snowballs');
     for (const f of s.preds) {
       if (f.state !== 1) continue;
-      const r = B.bumpRadius + (f.size - 1) * 0.08 + (snow ? 0.15 : 0);
+      const r = B.poofRadius + (f.size - 1) * 0.08 + (snow ? 0.15 : 0);
       for (const p of s.preds) {
         if (p.state !== 0 || p === f || p.under > 0 || f.bumped.includes(p.uid)) continue;
         if (Math.abs(p.x - f.x) > r || Math.abs(p.y - f.y) > r) continue;
@@ -1747,6 +1746,7 @@ export class Run {
   private scareOff(p: Pred, spot: number, chain: number, link: number): void {
     const s = this.s;
     p.state = 1;
+    p.poof = B.poofSeconds;
     p.freeze = 0;
     p.coo = 0;
     p.chain = chain;

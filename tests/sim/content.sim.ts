@@ -11,6 +11,7 @@ import { RESEARCH } from '../../src/data/research';
 import { SPECIES } from '../../src/data/species';
 import { SCENES } from '../../src/data/story';
 import { STYLES } from '../../src/data/styles';
+import { COMBOS as PICNIC_COMBOS, PALS, PICNIC } from '../../src/data/picnic';
 import { TOWN_STYLES } from '../../src/data/town';
 import { TREATS } from '../../src/data/treats';
 import { WORKSHOP } from '../../src/data/workshop';
@@ -50,6 +51,10 @@ it('content lists', () => {
   const range = (d: { max: [number, number]; pct?: boolean }): string => (d.pct ? `${Math.round(d.max[0] * 100)}–${Math.round(d.max[1] * 100)}%` : d.max[0] === d.max[1] ? String(d.max[0]) : `${d.max[0]}–${d.max[1]}`);
   for (const d of PERKS) L.push(`| ${esc(d.text.replace('{v}', 'X'))} | ${PERK_STYLE_NAMES[d.style]} | ${range(d)}${d.minRank ? ` (from ${RANKS[d.minRank - 1]!.name})` : ''} |`);
   for (const d of BAD_PERKS) L.push(`| *but* ${esc(d.text.replace('{v}', 'X').replace(/^./, (c) => c.toLowerCase()))} | ${PERK_STYLE_NAMES[d.style]} | ${range(d)} |`);
+  L.push('', '## Picnic Plates (the Pantry)', '', `${PICNIC.plates} plates a game, up to ${PICNIC.maxCards} cards each, ${PICNIC.swaps} swaps, up to ${PICNIC.pals} pals. Baskets: ${PICNIC.tiers.map((t) => `${t.name} ${t.score}+`).join(', ')}.`, '', '| combo | chips × mult |', '| --- | --- |');
+  for (const c of PICNIC_COMBOS) L.push(`| ${c.name}: ${esc(c.text)} | ${c.chips} × ${c.mult} |`);
+  L.push('', '| picnic pal | what it does |', '| --- | --- |');
+  for (const p of PALS) L.push(`| ${SPECIES.find((s) => s.id === p.sp)?.name ?? p.sp}: ${p.name} | ${esc(p.text)} |`);
   L.push('', `## Research (${RESEARCH.length})`, '', '| research | tier | time | effect |', '| --- | --- | --- | --- |');
   for (const r of RESEARCH) L.push(`| ${r.name} | ${r.tier} | ${r.minutes} min${(r.levels ?? 1) > 1 ? ` (×${r.levels} levels)` : ''} | ${esc(r.text)} |`);
   L.push('', `## Decorations (${DECOR.length})`, '', DECOR.map((d) => `${d.name} (${d.from}${d.price ? `, ${d.price} pebbles` : ''})`).join(' · '));

@@ -91,6 +91,11 @@ Tick items as they land so work can resume exactly here after a break or a conte
 - [x] Collar charms: random perks with downsides, Scrap to Starlight, more for longer runs, keep or sell on the
       summary, a searchable 1000-charm chest, worn on pets, counted in level difficulty (owner, 2026-11-27)
 - [x] Shoallhell server deploy with the `/sl` routes, so cloud saves work on the live site (owner's OK, 2026-11-27)
+- [x] Stat tips everywhere, a ten-wave tutorial, an interactive village tour, replay in Settings (owner, 2026-11-27)
+- [x] No sideways tilt on arrivals; scared predators vanish in a puff (owner, 2026-11-27)
+- [x] One save per account, start a run on one device and finish it on another (owner, 2026-11-27)
+- [x] Four team-wide charm slots; the Charm Chest is a village building (owner, 2026-11-27)
+- [x] Picnic Plates card game in the Pantry; one new building per run; no "you can afford" lines (owner, 2026-11-27)
 
 ## Notes for next time
 - The steady bot meets a long plateau around wave 50 on Snowball Slope and Winter's Heart (docs/balance/report.md):
