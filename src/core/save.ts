@@ -107,6 +107,8 @@ export function migrate(data: Partial<Profile>): Profile {
     }
     merged.v = 3;
   }
+  // v4: settings.runNotes (pop-up notes in a run, off by default; filled from the defaults above)
+  if ((merged.v ?? 1) < 4) merged.v = 4;
   merged.v = PROFILE_VERSION;
   return merged;
 }

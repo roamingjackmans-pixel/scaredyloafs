@@ -600,6 +600,10 @@ export function settingsPanel(app: App, after?: () => void, startTab = 0): Close
           set();
         }, 'Wait for me'), 'Each next wave waits for your tap.'),
         row('Starting speed', choice([0.25, 0.5, 1, 2, 3], s.speed, ['¼×', '½×', '1×', '2×', '3×'], (v) => (s.speed = v))),
+        row('Pop-up notes during a run', toggle(s.runNotes, (v) => {
+          s.runNotes = v;
+          set();
+        }, 'Pop-up notes during a run'), 'Milestones, combos found, stampedes and hints like "not enough berries". Off keeps the field clear; on a computer they show beside the field.'),
         h('h3', null, 'Tutorials'),
         h('p', { class: 'muted' }, 'The field tutorial gives one short tip a wave over ten waves: dragging and dropping, stacking, the five types, and what every stat means. The village tour shows each building.'),
         h('div', { class: 'row' }, btn('Replay the field tutorial', () => {

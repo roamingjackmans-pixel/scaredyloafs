@@ -93,7 +93,7 @@ export class RunScreen implements Screen {
     if (run.s.t > 0 && !this.flash) {
       // resumed mid-run: start paused, with a note
       this.paused = true;
-      app.layers.toast(`Back on ${run.level.name}, wave ${run.s.wave}. Tap play when you're ready.`, '', 3.5);
+      this.note(`Back on ${run.level.name}, wave ${run.s.wave}. Tap play when you're ready.`, '', 3.5);
     }
   }
 
@@ -160,6 +160,7 @@ export class RunScreen implements Screen {
     this.r.resize(box, window.devicePixelRatio || 1, true, wide ? { w: vw, h: vh } : undefined);
     // the controls sit under the field
     this.bottom.bar.style.left = wide ? `${this.r.offX + this.r.cssW / 2}px` : '';
+    this.placeNotes(wide, vw);
     const room = box.y + box.h - (this.r.offY + this.r.cssH);
     this.strip.style.top = `${this.r.offY + this.r.cssH + 6}px`;
     this.strip.style.display = room > 34 ? '' : 'none';
@@ -323,8 +324,8 @@ export class RunScreen implements Screen {
 
   call(): void {
     if (!this.run.call()) {
-      if (this.run.boardFull()) this.app.layers.toast('Every spot is full: merge two identical critters to make room.');
-      else this.app.layers.toast('Not enough berries yet.');
+      if (this.run.boardFull()) this.note('Every spot is full: merge two identical critters to make room.');
+      else this.note('Not enough berries yet.');
       return;
     }
     audio.play('squeak');
@@ -429,7 +430,7 @@ export class RunScreen implements Screen {
       if (this.inviteSp && run.invite(this.inviteSp, spot)) {
         audio.play('arrive');
         haptic(this.app.profile.settings.haptics);
-      } else this.app.layers.toast('That spot is full.');
+      } else this.note('That spot is full.');
       this.cancelMode();
       return;
     }
@@ -442,7 +443,7 @@ export class RunScreen implements Screen {
     else if (run.s.invites > 0) this.openInvite(spot);
     else {
       this.deselect();
-      this.app.layers.toast('An empty spot. Calls bring critters to empty spots like this one.');
+      this.note('An empty spot. Calls bring critters to empty spots like this one.');
     }
   }
 
@@ -451,11 +452,11 @@ export class RunScreen implements Screen {
     if (!p) return;
     const fee = this.run.moveFee(p.spot, p.idx, spot);
     if (fee < 0) {
-      this.app.layers.toast('That stack is as tall as it can go.');
+      this.note('That stack is as tall as it can go.');
       return;
     }
     if (this.run.s.berries < fee) {
-      this.app.layers.toast(`Moving to an empty spot costs ${fee} berries.`);
+      this.note(`Moving to an empty spot costs ${fee} berries.`);
       return;
     }
     if (this.run.move(p.spot, p.idx, spot)) {
@@ -474,7 +475,7 @@ export class RunScreen implements Screen {
     this.closeSheet?.();
     this.closeSheet = null;
     const c = this.run.s.stacks[spot]?.members[idx];
-    if (c) this.app.layers.toast(`Tap where the ${SPECIES_BY_ID[c.sp]!.name.toLowerCase()} goes. Tap it again to cancel.`, '', 2);
+    if (c) this.note(`Tap where the ${SPECIES_BY_ID[c.sp]!.name.toLowerCase()} goes. Tap it again to cancel.`, '', 2);
   }
 
   private cancelMode(): void {
@@ -558,12 +559,12 @@ export class RunScreen implements Screen {
           } } }, tip(h('div', { class: 'role' }, role), h0 === 1 ? 'solo' : now), h('div', { style: 'font-weight:800' }, `${c.wild ? 'Wildcard ' : ''}${sp.name} `, tip(h('span', null, `Lv ${c.lv}`), 'level'), leader ? h('span', { class: 'muted', style: 'font-weight:600;font-size:.8rem' }, ` · ${leaderName(leader)}'s cousin`) : null), h('div', { class: 'muted', style: 'font-size:.78rem' }, roleText)),
           btn('▲', () => {
             if (run.reorder(spot, i, 1)) audio.play('bonk');
-            else this.app.layers.toast('That would make the stack too tall for this spot: the extra height comes from the critter at the bottom.');
+            else this.note('That would make the stack too tall for this spot: the extra height comes from the critter at the bottom.');
             this.renderStackSheet();
           }, '', { 'aria-label': 'Move up', disabled: i === h0 - 1 }),
           btn('▼', () => {
             if (run.reorder(spot, i, -1)) audio.play('bonk');
-            else this.app.layers.toast('That would make the stack too tall for this spot: the extra height comes from the critter at the bottom.');
+            else this.note('That would make the stack too tall for this spot: the extra height comes from the critter at the bottom.');
             this.renderStackSheet();
           }, '', { 'aria-label': 'Move down', disabled: i === 0 }),
           btn('Move', () => this.pick(spot, i), 'mint'),
@@ -608,7 +609,7 @@ export class RunScreen implements Screen {
   openInvite(spot?: number): void {
     const run = this.run;
     if (run.s.invites <= 0) {
-      this.app.layers.toast('No invites left. They refill every few waves.');
+      this.note('No invites left. They refill every few waves.');
       return;
     }
     const list = h('div', { class: 'list' });
@@ -627,11 +628,11 @@ export class RunScreen implements Screen {
                 close();
                 if (spot !== undefined) {
                   if (run.invite(m.sp, spot)) audio.play('arrive');
-                  else this.app.layers.toast('That spot is full.');
+                  else this.note('That spot is full.');
                 } else {
                   this.mode = 'invite';
                   this.inviteSp = m.sp;
-                  this.app.layers.toast(`Tap a spot for the ${sp.name.toLowerCase()}.`, '', 2);
+                  this.note(`Tap a spot for the ${sp.name.toLowerCase()}.`, '', 2);
                 }
               },
             },
@@ -663,7 +664,7 @@ export class RunScreen implements Screen {
               if (run.boost(t)) {
                 audio.play('buy');
                 body.replaceChildren(draw());
-              } else this.app.layers.toast('Not enough berries yet.');
+              } else this.note('Not enough berries yet.');
             }, run.s.berries >= cost ? 'primary' : ''),
           ),
         );
@@ -678,7 +679,7 @@ export class RunScreen implements Screen {
     const run = this.run;
     const id = run.s.setup.bigFriend;
     if (!id) {
-      this.app.layers.toast('Scare off a level\'s Big One to make your first Big Friend.');
+      this.note('Scare off a level\'s Big One to make your first Big Friend.');
       return;
     }
     const b = BIG_ONE_BY_ID[id]!;
@@ -696,7 +697,7 @@ export class RunScreen implements Screen {
           if (run.useBigFriend()) {
             audio.play('bigfriend');
             haptic(this.app.profile.settings.haptics, 30);
-            this.app.layers.toast(`${b.name}: ${b.ability.name}!`, 'big', 2.5);
+            this.note(`${b.name}: ${b.ability.name}!`, 'big', 2.5);
           }
         }, 'primary big wide', { disabled: !ready }),
       ),
@@ -840,7 +841,7 @@ export class RunScreen implements Screen {
           const m = marks.filter((x) => x <= n).pop() ?? 0;
           if (m > shown) {
             this.chainShown.set(e.chain as number, m);
-            this.app.layers.toast(`Stampede ×${n}!`, m >= 5 ? 'big' : '', 1.6);
+            this.note(`Stampede ×${n}!`, m >= 5 ? 'big' : '', 1.6);
             if (m >= 5) {
               audio.play('chain');
               haptic(s.haptics, 18);
@@ -857,17 +858,17 @@ export class RunScreen implements Screen {
           break;
         case 'wave':
           audio.play('wave');
-          if ((e.n as number) % 10 === 0 && (e.n as number) < B.wavesPerLevel) this.app.layers.toast(`Wave ${e.n}: a pack leader is coming.`);
-          if ((e.n as number) === B.wavesPerLevel) this.app.layers.toast(`Wave 100: here comes ${BIG_ONE_BY_ID[run.level.bigOne]!.name}!`, 'big', 3);
+          if ((e.n as number) % 10 === 0 && (e.n as number) < B.wavesPerLevel) this.note(`Wave ${e.n}: a pack leader is coming.`);
+          if ((e.n as number) === B.wavesPerLevel) this.note(`Wave 100: here comes ${BIG_ONE_BY_ID[run.level.bigOne]!.name}!`, 'big', 3);
           break;
         case 'newbest':
-          this.app.layers.toast(`New best wave: ${e.n}!`, 'combo', 2.4);
+          this.note(`New best wave: ${e.n}!`, 'combo', 2.4);
           audio.play('levelup');
           break;
         case 'combo': {
           const c = COMBO_BY_ID[e.id as string];
           if (c) {
-            this.app.layers.toast(`New combo found: ${c.name}!`, 'combo', 3.2);
+            this.note(`New combo found: ${c.name}!`, 'combo', 3.2);
             audio.play('combo');
             haptic(s.haptics, 25);
           }
@@ -876,7 +877,7 @@ export class RunScreen implements Screen {
         case 'observe': {
           const p = PREDATOR_BY_ID[e.kind as string];
           const b = p?.journal.behaviours.find((x) => x.id === e.id);
-          if (p && b && !(this.app.profile.journal.observed[p.id] ?? []).includes(b.id) && !this.flash) this.app.layers.toast(`Field Journal: ${p.plural}. ${b.text}`, '', 3.5);
+          if (p && b && !(this.app.profile.journal.observed[p.id] ?? []).includes(b.id) && !this.flash) this.note(`Field Journal: ${p.plural}. ${b.text}`, '', 3.5);
           break;
         }
         case 'offer':
@@ -890,7 +891,7 @@ export class RunScreen implements Screen {
           audio.play('cleared');
           break;
         case 'bamboo':
-          this.app.layers.toast('The bamboo grew: the path has changed.');
+          this.note('The bamboo grew: the path has changed.');
           break;
         case 'style': {
           const tiers = e.tiers as { style: StyleId; n: number; tier: number }[];
@@ -898,7 +899,7 @@ export class RunScreen implements Screen {
             const prev = this.styleSeen.get(t.style) ?? 0;
             if (t.tier > prev) {
               const def = STYLE_BY_ID[t.style].tiers[t.tier - 1]!;
-              this.app.layers.toast(`${STYLE_BY_ID[t.style].name} ${t.n}/4: ${def.name}!`, 'combo', 2.6);
+              this.note(`${STYLE_BY_ID[t.style].name} ${t.n}/4: ${def.name}!`, 'combo', 2.6);
               audio.play('levelup');
             }
             this.styleSeen.set(t.style, t.tier);
@@ -907,7 +908,7 @@ export class RunScreen implements Screen {
           break;
         }
         case 'guard':
-          this.app.layers.toast('Stone Wall! Sent back to the forest.', '', 1.4);
+          this.note('Stone Wall! Sent back to the forest.', '', 1.4);
           break;
       }
     }
@@ -1128,12 +1129,37 @@ export class RunScreen implements Screen {
     this.canvas.remove();
     this.closeSheet?.();
     this.tutorial?.hide();
+    this.placeNotes(false, 0);
+  }
+
+  /** on a wide screen, pop-up notes go in the space beside the field instead of over it */
+  private placeNotes(wide: boolean, vw: number): void {
+    const t = this.app.layers.toasts.style;
+    const left = this.r.offX;
+    const right = vw - (this.r.offX + this.r.cssW);
+    // the left first: the playstyle tags live at the top right
+    const side = !wide ? null : left >= 260 ? 'left' : right >= 260 ? 'right' : null;
+    if (!side) {
+      t.left = t.right = t.width = t.alignItems = '';
+      return;
+    }
+    const room = (side === 'left' ? left : right) - 32;
+    t.width = `${Math.min(320, room)}px`;
+    t.left = side === 'left' ? '16px' : 'auto';
+    t.right = side === 'right' ? '16px' : 'auto';
+    t.alignItems = side === 'left' ? 'flex-start' : 'flex-end';
   }
 
   /** a newer save from another device replaced this one: this run must never write itself back */
   discard(): void {
     this.ended = true;
     this.tutorial?.hide();
+  }
+
+  /** a pop-up note during the run: only when the player has them switched on (Settings → Play) */
+  note(text: string, cls = '', life = 2.4): void {
+    if (this.flash || !this.app.profile.settings.runNotes) return;
+    this.app.layers.toast(text, cls, life);
   }
 
   // ---- for the tutorial

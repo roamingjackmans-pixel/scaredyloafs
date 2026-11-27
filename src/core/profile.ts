@@ -7,7 +7,7 @@ import type { RunState } from './run';
 import type { Charm } from './charms';
 import { defaultPicnic, type PicnicState } from './picnic';
 
-export const PROFILE_VERSION = 3;
+export const PROFILE_VERSION = 4;
 
 export interface Settings {
   music: number;
@@ -28,6 +28,8 @@ export interface Settings {
   lowStim: boolean;
   showRanges: boolean;
   storySkip: boolean;
+  /** pop-up notes during a run (milestones, combos, "not enough berries"...): off unless asked for */
+  runNotes: boolean;
 }
 
 export interface Automation {
@@ -146,6 +148,7 @@ export function defaultSettings(): Settings {
     lowStim: false,
     showRanges: true,
     storySkip: false,
+    runNotes: false,
   };
 }
 

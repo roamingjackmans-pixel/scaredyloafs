@@ -330,7 +330,8 @@ test('a newer save from another device takes over mid-run, and the old run never
     return { wave: app.profile.run?.wave };
   });
   expect(res.wave).toBe(3);
-  await expect(page.getByText(/Back on .*wave 3/)).toBeVisible();
+  const shown = await page.evaluate(() => (window as unknown as { __sl: SL }).__sl.run()!.s.wave);
+  expect(shown).toBe(3);
 });
 
 test('the tutorials can be replayed from Settings', async ({ page }) => {
@@ -360,4 +361,19 @@ test('start over from Settings > Saves, asked twice, keeping the old save to bri
     return { runs: p.totals.runs, acorns: p.acorns, run: p.run, kept: !!localStorage.getItem('scaredyloafs.beforeReset') };
   });
   expect(after).toEqual({ runs: 0, acorns: 0, run: null, kept: true });
+});
+
+test('pop-up notes in a run are off by default and can be switched on', async ({ page }) => {
+  await startFirstRun(page);
+  await page.evaluate(() => {
+    const r = (window as unknown as { __sl: SL }).__sl.run()!;
+    r.s.berries = 0;
+  });
+  await page.getByRole('button', { name: /Call/ }).click();
+  await expect(page.locator('.toast')).toHaveCount(0);
+  await page.evaluate(() => {
+    ((window as unknown as { __sl: SL }).__sl.app.profile as unknown as { settings: { runNotes: boolean } }).settings.runNotes = true;
+  });
+  await page.getByRole('button', { name: /Call/ }).click();
+  await expect(page.getByText('Not enough berries yet.')).toBeVisible();
 });

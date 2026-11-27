@@ -387,7 +387,7 @@ export class RunTutorial {
     for (const st of this.steps) mark(this.p, `run:${st.id}`);
     this.complete(this.current ?? this.steps[0]!);
     this.finish();
-    this.screen.app.layers.toast('Tutorial skipped. You can replay it from Settings → Play.', '', 3);
+    this.screen.note('Tutorial skipped. You can replay it from Settings → Play.', '', 3);
   }
 
   hide(): void {
