@@ -81,6 +81,9 @@ Choices the build prompt left open, in order, with the reason. Newest last.
 - **D31 Neighbours are within two squares** (owner's report, 2026-11-27): six maps had no touching spots at all, so
   "On its own" could never be fixed. Together, courage and friendship now count stacks two squares apart or closer.
   A first-run tutorial card shows how (the free spots near a stack glow). Levels not recalibrated yet.
+- **D32 Workshop acorn prices ×5** (owner's request, 2026-11-27; `B.workshopPrice`), not recalibrated. Empty spots
+  always show a dashed square; the run summary shares the scaring out by type; a tutorial card explains stampedes
+  right after the first one.
 - **D25 Parallel calibration.** `npm run calibrate` (scripts/calibrate-par.mjs) tries 20 difficulty factors per level
   at once, each in its own process, and keeps the closest to the time target: about 10 minutes for 18 levels instead
   of an hour or more. The one-at-a-time bisection stays as `npm run calibrate:slow`.

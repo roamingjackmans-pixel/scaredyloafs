@@ -976,23 +976,22 @@ export class RunScreen implements Screen {
     }
     const top = sum.topType as ScareType | undefined;
     const found = sum.charms.length ? foundCharms(this.app, sum.charms) : null;
-    // who did the scaring: each critter's share of the run's scare
+    // how the scaring was done: each scare type's share of the run
     const share = sum.scareShare.length
       ? h(
           'div',
           { class: 'card scare-share', style: 'margin:6px 0' },
-          h('h3', { style: 'margin:0 0 6px' }, 'Who did the scaring'),
-          sum.scareShare.map(([sp, f]) =>
+          h('h3', { style: 'margin:0 0 6px' }, 'How the scaring was done'),
+          sum.scareShare.map(([t, f]) =>
             h(
               'div',
               { class: 'share-row' },
-              critterPic(sp, 'xs'),
-              h('span', { class: 'share-name' }, SPECIES_BY_ID[sp]?.name ?? sp),
+              tip(typeIcon(t as ScareType, true), t as TipKey),
+              h('span', { class: 'share-name' }, TYPE_NAME[t as ScareType] ?? t),
               h('span', { class: 'share-bar' }, h('i', { style: `width:${Math.max(2, Math.round(f * 100))}%` })),
               h('b', { class: 'share-pct' }, `${f >= 0.095 ? Math.round(f * 100) : (Math.round(f * 1000) / 10).toFixed(1)}%`),
             ),
           ),
-          h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:.78rem' }, 'Each stack\'s scaring is shared among its critters: by their job in the stack and their level.'),
         )
       : null;
     // charms are further down: say so up top, and the button below takes you to them until you've seen them
@@ -1018,7 +1017,6 @@ export class RunScreen implements Screen {
       h(
         'div',
         { class: 'card', style: 'margin:6px 0' },
-        top ? h('p', null, 'Most of the scaring: ', typeTag(top)) : null,
         sum.eaten.length ? h('p', null, `Snacks eaten: ${sum.eaten.map(([k, n]) => `${PREDATOR_BY_ID[k]!.plural} ${n}`).join(', ')}.`) : h('p', null, 'Nobody got a single snack. Wonderful.'),
         sum.lever ? h('p', { class: 'muted' }, sum.lever) : null,
         sum.next ? h('p', { class: 'muted' }, `Next upgrade: ${sum.next}.`) : null,

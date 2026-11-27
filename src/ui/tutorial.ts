@@ -224,6 +224,20 @@ export class RunTutorial {
         },
       },
       {
+        id: 'stampede',
+        wave: 3,
+        // right after the first stampede (or a little later anyway)
+        ready: () => this.screen.run.s.rec.bestChain >= 2 || this.waves() >= 9,
+        card: () => ({
+          title: this.screen.run.s.rec.bestChain >= 2 ? 'That was a stampede!' : 'Stampedes',
+          body: [
+            explain('stampede'),
+            h('p', null, 'Cuddle Stampede critters (quokka, puppy, lamb, duckling) and charms that make bumps harder turn puffs into long chains.'),
+          ],
+          next: 'Got it',
+        }),
+      },
+      {
         id: 'neighbours',
         wave: 6,
         waitFor: 'together',
@@ -308,14 +322,15 @@ export class RunTutorial {
       return;
     }
     if (this.blocked()) return;
-    const next = this.steps.find((st) => !has(this.p, `run:${st.id}`));
-    if (!next) {
+    const left = this.steps.filter((st) => !has(this.p, `run:${st.id}`));
+    if (!left.length) {
       this.finish();
       return;
     }
-    if (this.waves() < next.wave) return;
-    if (next.ready && !next.ready()) return;
-    this.open(next);
+    // the first card whose wave has come and that makes sense right now (a card waiting for something to happen,
+    // like a first stampede, doesn't hold up the ones after it)
+    const next = left.find((st) => this.waves() >= st.wave && (!st.ready || st.ready()));
+    if (next) this.open(next);
   }
 
   private open(step: RunStep): void {

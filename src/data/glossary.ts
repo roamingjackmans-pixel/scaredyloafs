@@ -58,6 +58,10 @@ export const GLOSSARY = {
   pesky: { name: 'Pesky', text: 'Throws pies, shells and acorns at one predator at a time, from far away, and slows it down.' },
   startle: { name: 'Startle', text: 'A sudden jump that scares the first predator in reach and freezes it for a moment.' },
   aww: { name: 'Aww', text: 'So cute that a predator stops to coo and loses nerve for a few seconds, and the cooing spreads to its neighbours.' },
+  stampede: {
+    name: 'Stampede',
+    text: 'A scared-off predator vanishes in a puff that startles every predator right next to it. If that scares them off too, they puff as well, and on it goes: a stampede. Each link pays more berries (the ×2, ×3 pops), and crowded paths make the longest chains.',
+  },
   // ---- a stack's stats (tap a stack to see them)
   scare: {
     name: 'Scare',

@@ -76,7 +76,7 @@ export function trackUnlocked(p: Profile, t: WorkshopTrack): boolean {
 export function trackCost(p: Profile, t: WorkshopTrack): number {
   const lv = trackLevel(p, t.id);
   if (t.costs) return t.costs[lv] ?? Infinity;
-  return Math.ceil(t.base * Math.pow(t.r, lv) * (t.currency === 'acorns' ? metaStat(p, 'workshopCost').x : 1));
+  return Math.ceil(t.base * Math.pow(t.r, lv) * (t.currency === 'acorns' ? metaStat(p, 'workshopCost').x * B.workshopPrice : 1));
 }
 
 export function canBuy(p: Profile, t: WorkshopTrack): boolean {
@@ -440,7 +440,7 @@ export interface RunSummary {
   decor: string[];
   moments: Moment[];
   topType?: ScareType;
-  /** each critter's share of the run's scaring, biggest first (fractions that add up to 1) */
+  /** each scare type's share of the run's scaring, biggest first (fractions that add up to 1) */
   scareShare: [string, number][];
   eaten: [string, number][];
   lever?: string;
@@ -646,8 +646,8 @@ export function finishRun(p: Profile, s: RunState, now = Date.now()): RunSummary
   // the summary's levers
   const eaten = Object.entries(s.rec.eaten).sort((a, b) => b[1] - a[1]);
   const topType = (Object.entries(s.rec.byType).sort((a, b) => b[1] - a[1])[0]?.[0] as ScareType) ?? undefined;
-  const scareTotal = Object.values(s.rec.bySpecies ?? {}).reduce((a, b) => a + b, 0);
-  const scareShare: [string, number][] = scareTotal > 0 ? Object.entries(s.rec.bySpecies ?? {}).map(([sp, v]) => [sp, v / scareTotal] as [string, number]).sort((a, b) => b[1] - a[1]) : [];
+  const scareTotal = Object.values(s.rec.byType).reduce((a, b) => a + b, 0);
+  const scareShare: [string, number][] = scareTotal > 0 ? Object.entries(s.rec.byType).filter(([, v]) => v > 0).map(([t, v]) => [t, v / scareTotal] as [string, number]).sort((a, b) => b[1] - a[1]) : [];
   const nu = nextUpgrade(p);
   const order: Moment['kind'][] = ['cleared', 'combo', 'chain', 'best', 'levelup', 'friends', 'visitor', 'scared'];
   moments.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));

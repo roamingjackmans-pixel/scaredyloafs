@@ -363,11 +363,41 @@ export class FieldRenderer {
     }
     void gust;
 
+    // empty spots are always easy to find: a soft square with dashed corners (still, no animation)
+    for (const sp of run.map.spots) {
+      if (run.s.stacks[sp.id]) continue;
+      const x = sp.x * T + 2;
+      const y = sp.y * T + 5;
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = '#fff6d8';
+      ctx.fillRect(x, y, 12, 10);
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = '#fff6d8';
+      for (let i = 0; i < 12; i += 3) {
+        ctx.fillRect(x + i, y, 2, 1);
+        ctx.fillRect(x + i, y + 9, 2, 1);
+      }
+      for (let j = 0; j < 10; j += 3) {
+        ctx.fillRect(x, y + j, 1, 2);
+        ctx.fillRect(x + 11, y + j, 1, 2);
+      }
+      ctx.globalAlpha = 1;
+    }
+
     // ranges and targets
+    // reach: every stack's faintly when "Show every stack's reach" is on, and the tapped stack's always, clearly
+    if (view.showRanges)
+      for (const st of run.s.stacks) {
+        if (!st || st.spot === view.selected) continue;
+        const stat = run.stats.get(st.spot);
+        const sp = run.map.spots[st.spot]!;
+        if (stat && stat.type !== 'spooky') this.reachRing(ctx, sp.x * T + 8, sp.y * T + 8, stat.reach * T, false);
+      }
     if (view.selected !== null) {
       const sp = run.map.spots[view.selected]!;
       const stat = run.stats.get(view.selected);
-      if (stat && view.showRanges && stat.type !== 'spooky') this.ring(ctx, sp.x * T + 8, sp.y * T + 10, stat.reach * T, '#fff3c4', 0.5);
+      // Spooky stacks scare through their shadow instead, which is drawn darker
+      if (stat && stat.type !== 'spooky') this.reachRing(ctx, sp.x * T + 8, sp.y * T + 8, stat.reach * T, true);
       if (stat && stat.spot > 0) this.ring(ctx, sp.x * T + 8, sp.y * T + 10, (stat.spot + 0.5) * T, '#9cc6e6', 0.4);
     }
     if (view.targets) {
@@ -452,6 +482,23 @@ export class FieldRenderer {
     const out = this.ctx;
     out.imageSmoothingEnabled = false;
     out.drawImage(this.buf, 0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  /** how far a stack can scare: a soft disc with a dotted edge (a true circle, like the reach check) */
+  private reachRing(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, strong: boolean): void {
+    ctx.globalAlpha = strong ? 0.14 : 0.06;
+    ctx.fillStyle = '#fff3c4';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = strong ? 0.9 : 0.4;
+    const n = Math.max(16, Math.round(r * 2.4));
+    for (let i = 0; i < n; i++) {
+      if (!strong && i % 2) continue;
+      const a = (i / n) * Math.PI * 2;
+      ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1);
+    }
+    ctx.globalAlpha = 1;
   }
 
   private ring(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number): void {

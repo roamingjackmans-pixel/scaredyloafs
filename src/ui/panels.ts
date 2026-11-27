@@ -565,10 +565,10 @@ export function settingsPanel(app: App, after?: () => void, startTab = 0): Close
           set();
         }, 'Haptics')),
         row('Buttons on the', choice(['right', 'left'], s.handed, ['Right', 'Left'], (v) => (s.handed = v as 'right'))),
-        row('Show reach rings', toggle(s.showRanges, (v) => {
+        row("Show every stack's reach", toggle(s.showRanges, (v) => {
           s.showRanges = v;
           set();
-        }, 'Show reach rings')),
+        }, "Show every stack's reach"), 'A tapped stack always shows its reach.'),
       );
     } else if (tab === 1) {
       put(body, 

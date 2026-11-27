@@ -225,8 +225,8 @@ describe('scared predators vanish where they stand', () => {
   });
 });
 
-describe('who did the scaring', () => {
-  it('every critter gets its share, and the shares add up to the whole', () => {
+describe('how the scaring was done', () => {
+  it('each scare type gets its share, and the shares add up to the whole', () => {
     const p = defaultProfile(0);
     const run = Run.create(buildSetup(p, { levelId: 'l1', star: 0, seed: 9 }));
     run.s.berries = 500;
