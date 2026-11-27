@@ -28,7 +28,7 @@ import { STYLE_BY_ID, type StyleId } from '../data/styles';
 import { wornCharms } from '../core/meta';
 import { tip } from './tips';
 import { RunTutorial } from './tutorial';
-import { GLOSSARY, type TipKey } from '../data/glossary';
+import { GLOSSARY, TYPE_SHORT, type TipKey } from '../data/glossary';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 3];
 
@@ -624,7 +624,7 @@ export class RunScreen implements Screen {
             'div',
             { class: `item ${onBoard ? '' : 'locked'}` },
             tip(typeIcon(t, true), t as TipKey),
-            h('div', { class: 'grow' }, h('h4', null, `${TYPE_NAME[t]} `, lv ? tip(h('span', { class: 'mult' }, fmtMult(1 + B.boostStep * lv)), 'boostLevel') : null), h('p', null, `${onBoard} stack${onBoard === 1 ? '' : 's'} on the board · next +${Math.round(B.boostStep * 100)}%`)),
+            h('div', { class: 'grow' }, h('h4', null, `${TYPE_NAME[t]} `, lv ? tip(h('span', { class: 'mult' }, fmtMult(1 + B.boostStep * lv)), 'boostLevel') : null), h('p', null, TYPE_SHORT[t]), h('p', { class: 'muted', style: 'font-size:.8rem' }, `${onBoard} stack${onBoard === 1 ? '' : 's'} on the board · next +${Math.round(B.boostStep * 100)}%`)),
             btn(h('span', { class: 'row', style: 'gap:3px' }, icon('berry'), fmt(cost)), () => {
               if (run.boost(t)) {
                 audio.play('buy');

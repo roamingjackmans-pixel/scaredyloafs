@@ -111,3 +111,12 @@ export const GLOSSARY = {
 } satisfies Record<string, GlossaryEntry>;
 
 export type TipKey = keyof typeof GLOSSARY;
+
+/** each scare type in a few words (the Boosts list) */
+export const TYPE_SHORT: Record<'loud' | 'spooky' | 'pesky' | 'startle' | 'aww', string> = {
+  loud: 'Bursts that scare every predator near the stack.',
+  spooky: 'Scares through its shadow, all the time.',
+  pesky: 'Throws at one predator from far away and slows it.',
+  startle: 'Scares the first predator in reach and freezes it.',
+  aww: 'A predator stops to coo and loses nerve; it spreads.',
+};
