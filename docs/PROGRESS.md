@@ -90,7 +90,7 @@ Tick items as they land so work can resume exactly here after a break or a conte
 - [x] Five playstyles, four species each, best style within ~20% of the third best (owner, 2026-11-27)
 - [x] Collar charms: random perks with downsides, Scrap to Starlight, more for longer runs, keep or sell on the
       summary, a searchable 1000-charm chest, worn on pets, counted in level difficulty (owner, 2026-11-27)
-- [ ] Shoallhell server deploy with the `/sl` routes, so cloud saves work on the live site (needs the owner's OK)
+- [x] Shoallhell server deploy with the `/sl` routes, so cloud saves work on the live site (owner's OK, 2026-11-27)
 
 ## Notes for next time
 - The steady bot meets a long plateau around wave 50 on Snowball Slope and Winter's Heart (docs/balance/report.md):
