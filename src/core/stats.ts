@@ -257,10 +257,10 @@ function roleMods(members: Critter[], env: StatEnv): Tagged[] {
   const out: Tagged[] = [];
   const base = SPECIES_BY_ID[members[0]!.sp]!;
   const top = SPECIES_BY_ID[topOf(members).sp]!;
-  for (const m of base.base.mods) out.push({ mod: m, layer: 'role-base' });
+  // a critter on its own is just a top (owner's rule): no base bonus and no middle trick
+  if (h > 1) for (const m of base.base.mods) out.push({ mod: m, layer: 'role-base' });
   for (const m of top.top.mods) out.push({ mod: m, layer: 'role-top' });
-  if (h === 1) for (const m of top.middle.mods) out.push({ mod: m, layer: 'role-mid0', s: B.soloAction });
-  else if (h === 2) for (const m of top.middle.mods) out.push({ mod: m, layer: 'role-mid0', s: B.pairAction });
+  if (h === 2) for (const m of top.middle.mods) out.push({ mod: m, layer: 'role-mid0', s: B.pairAction });
   else
     for (let i = 1; i < h - 1; i++)
       for (const m of SPECIES_BY_ID[members[i]!.sp]!.middle.mods) out.push({ mod: m, layer: `role-mid${i}` });

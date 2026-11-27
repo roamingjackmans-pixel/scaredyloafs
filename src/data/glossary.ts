@@ -86,7 +86,7 @@ export const GLOSSARY = {
   top: { name: 'Top', text: 'The critter on top decides how the stack scares (Loud, Spooky, Pesky, Startle or Aww) and the shape of its shadow.' },
   middle: { name: 'Middle', text: 'Critters in the middle change how the act works, each in its own way.' },
   base: { name: 'Base', text: 'The critter at the bottom gives the whole stack a steady bonus.' },
-  solo: { name: 'Alone', text: 'A critter on its own is its own top and base, and does a softer version of its middle trick.' },
+  solo: { name: 'Top', text: 'A critter on its own is just a top: it scares its own way. Stack others under it to add a base bonus and middle tricks.' },
   level: { name: 'Level', text: 'Two identical critters merge into one a level higher, which is much scarier. Merges free up room too.' },
   // ---- between runs
   acorns: {

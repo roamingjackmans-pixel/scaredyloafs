@@ -66,8 +66,8 @@ defense works this way.
   - **Middle** (between): the stack's **action** modifiers — extra targets, faster actions, pierce, splash of
     another scare type, focus, slows, marks.
   - **Top** (the face): sets the stack's **scare type** and **shadow shape**.
-  - A stack of one: the critter is base and top, and its own middle action works at 50%. A stack of two: base and
-    top, the top's action at 75%.
+  - A critter on its own is just a top (owner's rule): no base bonus, no middle trick. A stack of two: base and
+    top, the top's middle action at 75%. Tap a critter in a stack's sheet to see all three of its jobs.
 - **Stack scare power** `S = (Σ might × role weight) × height mult × layers`
   - role weight: base 0.6, middle 1.0, top 1.0
   - height mult: `1 + 0.15 × (height − 1)` (taller looks scarier)

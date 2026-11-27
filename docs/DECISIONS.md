@@ -13,7 +13,8 @@ Choices the build prompt left open, in order, with the reason. Newest last.
   way. The top critter's shape sets the shadow (bunny ears give two long prongs). Placement relative to the light
   becomes part of the puzzle.
 - **D4 Roles.** Base passive at 0.6 might, middles and top at 1.0, taller stacks ×(1 + 0.15 per extra critter). A
-  stack of one uses its own middle action at 50%, a stack of two at 75%, so short stacks still feel complete.
+  stack of two uses the top's middle action at 75%, so short stacks still feel complete. A critter on its own is
+  just a top (owner's rule, 2026-11-27): no base bonus, no middle trick.
 - **D5 Picking up any critter**, not only the top one: rearranging should be forgiving. Reordering inside a stack is
   free; moving to an empty spot costs 10% of a call; one free undo per wave (R3).
 - **D6 Merges cascade** like 2048 when the new top matches the one below it.

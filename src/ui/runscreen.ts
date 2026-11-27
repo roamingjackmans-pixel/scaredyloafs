@@ -60,6 +60,8 @@ export class RunScreen implements Screen {
   private sheetDirty = false;
   private styleSeen = new Map<string, number>();
   private down: { x: number; y: number; spot: number | null; t: number } | null = null;
+  /** the critter in the stack sheet whose three jobs are showing */
+  private roles: number | null = null;
   private dragging = false;
   onFlashEnd?: (s: RunSummary | null) => void;
   flash = false;
@@ -520,15 +522,26 @@ export class RunScreen implements Screen {
     st.members.forEach((c, i) => {
       const sp = SPECIES_BY_ID[c.sp]!;
       const h0 = st.members.length;
-      const role = i === h0 - 1 ? (h0 === 1 ? 'Alone: top & base' : 'Top') : i === 0 ? 'Base' : 'Middle';
+      const role = i === h0 - 1 ? 'Top' : i === 0 ? 'Base' : 'Middle';
+      const now: 'top' | 'middle' | 'base' = i === h0 - 1 ? 'top' : i === 0 ? 'base' : 'middle';
+      const open = this.roles === c.uid;
       const roleText = i === h0 - 1 ? `${sp.top.name}: ${sp.top.text}` : i === 0 ? `${sp.base.name}: ${sp.base.text}` : `${sp.middle.name}: ${sp.middle.text}`;
       const leader = run.s.setup.team.find((m) => m.sp === c.sp)?.leader;
-      list.appendChild(
+      const row = (
         h(
           'div',
           { class: `member ${this.picked?.spot === spot && this.picked.idx === i ? 'picked' : ''}` },
           critterPic(c.sp, 'sm'),
-          h('div', { class: 'grow' }, tip(h('div', { class: 'role' }, role), h0 === 1 ? 'solo' : i === h0 - 1 ? 'top' : i === 0 ? 'base' : 'middle'), h('div', { style: 'font-weight:800' }, `${c.wild ? 'Wildcard ' : ''}${sp.name} `, tip(h('span', null, `Lv ${c.lv}`), 'level'), leader ? h('span', { class: 'muted', style: 'font-weight:600;font-size:.8rem' }, ` · ${leaderName(leader)}'s cousin`) : null), h('div', { class: 'muted', style: 'font-size:.78rem' }, roleText)),
+          h('div', { class: 'grow member-info', role: 'button', tabindex: '0', 'aria-expanded': String(open), title: 'Tap to see what it does as a top, a middle and a base', on: { click: () => {
+            this.roles = open ? null : c.uid;
+            this.renderStackSheet();
+          }, keydown: (e: Event) => {
+            if ((e as KeyboardEvent).key === 'Enter' || (e as KeyboardEvent).key === ' ') {
+              e.preventDefault();
+              this.roles = open ? null : c.uid;
+              this.renderStackSheet();
+            }
+          } } }, tip(h('div', { class: 'role' }, role), h0 === 1 ? 'solo' : now), h('div', { style: 'font-weight:800' }, `${c.wild ? 'Wildcard ' : ''}${sp.name} `, tip(h('span', null, `Lv ${c.lv}`), 'level'), leader ? h('span', { class: 'muted', style: 'font-weight:600;font-size:.8rem' }, ` · ${leaderName(leader)}'s cousin`) : null), h('div', { class: 'muted', style: 'font-size:.78rem' }, roleText)),
           btn('▲', () => {
             if (run.reorder(spot, i, 1)) audio.play('bonk');
             else this.app.layers.toast('That would make the stack too tall for this spot: the extra height comes from the critter at the bottom.');
@@ -540,8 +553,15 @@ export class RunScreen implements Screen {
             this.renderStackSheet();
           }, '', { 'aria-label': 'Move down', disabled: i === 0 }),
           btn('Move', () => this.pick(spot, i), 'mint'),
-        ),
+        )
       );
+      if (open) {
+        const job = (k: 'top' | 'middle' | 'base', label: string): HTMLElement =>
+          h('div', { class: `job ${k === now ? 'now' : ''}` }, h('b', null, `${label}${k === now ? ' (now)' : ''}: `), `${sp[k].name}: ${sp[k].text}`);
+        // the list is drawn bottom-up (the top critter first), so the panel goes in before its row to show under it
+        list.appendChild(h('div', { class: 'jobs' }, job('top', 'As the top'), job('middle', 'In the middle'), job('base', 'As the base'), h0 === 1 ? h('p', { class: 'muted', style: 'margin:4px 0 0;font-size:.8rem' }, 'On its own it only does its top job. Stack critters under it to add the others.') : null));
+      }
+      list.appendChild(row);
     });
     content.appendChild(list);
     content.appendChild(

@@ -1186,3 +1186,30 @@ html.reduce .pcard.on {
   top: auto;
   bottom: calc(var(--safe-b) + 12px);
 }
+
+/* tap a critter in a stack to see its three jobs */
+.member-info {
+  cursor: pointer;
+  border-radius: 10px;
+}
+.member-info:focus-visible {
+  outline: 3px solid var(--honey);
+}
+.jobs {
+  margin: -2px 0 8px 52px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--bg2);
+  font-size: calc(0.85rem * var(--text));
+  line-height: 1.4;
+}
+.jobs .job {
+  margin: 2px 0;
+  color: var(--muted);
+}
+.jobs .job.now {
+  color: var(--ink);
+}
+.jobs .job.now b {
+  color: var(--honey);
+}

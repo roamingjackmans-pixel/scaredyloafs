@@ -61,7 +61,7 @@ export const B = {
   roleWeight: { base: 0.6, middle: 1.0, top: 1.0 },
   heightMult: 0.15,
   mergeMult: 2.2, // might per level
-  soloAction: 0.5, // a stack of one: its own middle action at this strength
+  soloAction: 0.5, // (unused: a critter on its own is just a top)
   pairAction: 0.75, // a stack of two: the top's action at this strength
   together: 0.08, // per neighbour
   togetherMax: 4,
