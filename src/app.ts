@@ -4,7 +4,7 @@ import { audio } from './audio/audio';
 import { B } from './data/balance';
 import { RESEARCH_BY_ID } from './data/research';
 import { tickResearch } from './core/meta';
-import type { Profile } from './core/profile';
+import { defaultProfile, type Profile } from './core/profile';
 import { requestPersist, SaveSystem } from './core/save';
 import { h, Layers } from './ui/dom';
 
@@ -51,15 +51,19 @@ export class App {
     this.layers = new Layers(root);
   }
 
-  boot(): void {
+  /** FlashGames runs never read or write the player's saves */
+  noSave = false;
+
+  boot(opts: { flash?: boolean } = {}): void {
     document.getElementById('boot')?.remove();
-    this.profile = this.saves.load();
+    this.noSave = !!opts.flash;
+    this.profile = this.noSave ? defaultProfile() : this.saves.load();
     const now = Date.now();
     this.awayFinished = tickResearch(this.profile, now);
     this.profile.lastVisit = now;
     this.applySettings();
     // the IndexedDB mirror rescues a save when localStorage was cleared on its own
-    if (this.saves.loadedFrom === 'new')
+    if (this.saves.loadedFrom === 'new' && !this.noSave)
       void this.saves.loadMirror().then((p) => {
         if (p && p.totals.runs > 0 && this.profile.totals.runs === 0) {
           this.profile = p;
@@ -131,7 +135,7 @@ export class App {
   onResearchDone?: () => void;
 
   saveNow(): void {
-    if (!this.profile) return;
+    if (!this.profile || this.noSave) return;
     this.screen?.persist?.();
     this.saves.save(this.profile, Date.now(), this.playMs);
     this.playMs = 0;

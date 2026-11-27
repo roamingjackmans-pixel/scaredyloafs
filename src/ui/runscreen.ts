@@ -22,6 +22,7 @@ import { critterPic, pic, typeTag } from './common';
 import { btn, clear, h, haptic, icon, put, TYPE_NAME, typeIcon } from './dom';
 import { nav } from './nav';
 import { playScene } from './story';
+import { FLASH_NAMES } from '../flash/names';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 3];
 
@@ -261,7 +262,7 @@ export class RunScreen implements Screen {
       if (fx.rally > 0) this.top.mods.appendChild(h('span', { class: 'tag' }, `Cheered on ${Math.ceil(fx.rally)}s`));
       if (fx.reveal > 0) this.top.mods.appendChild(h('span', { class: 'tag' }, `Revealed ${Math.ceil(fx.reveal)}s`));
       if (fx.aurora > 0) this.top.mods.appendChild(h('span', { class: 'tag' }, `Moonlight ${Math.ceil(fx.aurora)}s`));
-      if (s.setup.flash?.length) for (const m of s.setup.flash) this.top.mods.appendChild(h('span', { class: 'tag' }, m));
+      if (s.setup.flash?.length) for (const m of s.setup.flash) if (FLASH_NAMES[m]) this.top.mods.appendChild(h('span', { class: 'tag' }, FLASH_NAMES[m]!));
     }
     if (this.selected !== null && this.closeSheet && !this.picked && Math.random() < 0.3) this.renderStackSheet();
   }
@@ -865,7 +866,7 @@ export class RunScreen implements Screen {
     const content = h(
       'div',
       { class: 'summary' },
-      h('p', { class: 'muted', style: 'text-align:center;margin:0' }, sum.cleared ? `${level.name} cleared` : 'The big ones had a feast and wandered off for a nap.'),
+      h('p', { class: 'muted', style: 'text-align:center;margin:0' }, sum.cleared ? `${level.name} cleared` : this.run.s.snacks > 0 ? 'You headed home for a rest.' : 'The big ones had a feast and wandered off for a nap.'),
       h('div', { class: 'moment' }, best?.text ?? `Wave ${sum.wave}`),
       h('div', { class: 'plus' }, sum.plus > 0 && sum.oldBest > 0 ? `Wave ${sum.wave}: +${sum.plus} vs your best!` : sum.oldBest > 0 ? `Wave ${sum.wave} (your best is ${Math.max(sum.oldBest, sum.wave)})` : `Wave ${sum.wave}`),
       earned,

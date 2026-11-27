@@ -15,7 +15,7 @@ import { VillageScreen } from './ui/village';
 
 const root = document.getElementById('app')!;
 const app = new App(root);
-app.boot();
+app.boot({ flash: !!window.FlashRun?.active });
 
 // browsers start audio on the first tap or key
 const unlock = (): void => audio.unlock();
