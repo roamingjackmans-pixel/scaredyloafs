@@ -976,6 +976,32 @@ export class RunScreen implements Screen {
     }
     const top = sum.topType as ScareType | undefined;
     const found = sum.charms.length ? foundCharms(this.app, sum.charms) : null;
+    // who did the scaring: each critter's share of the run's scare
+    const share = sum.scareShare.length
+      ? h(
+          'div',
+          { class: 'card scare-share', style: 'margin:6px 0' },
+          h('h3', { style: 'margin:0 0 6px' }, 'Who did the scaring'),
+          sum.scareShare.map(([sp, f]) =>
+            h(
+              'div',
+              { class: 'share-row' },
+              critterPic(sp, 'xs'),
+              h('span', { class: 'share-name' }, SPECIES_BY_ID[sp]?.name ?? sp),
+              h('span', { class: 'share-bar' }, h('i', { style: `width:${Math.max(2, Math.round(f * 100))}%` })),
+              h('b', { class: 'share-pct' }, `${f >= 0.095 ? Math.round(f * 100) : (Math.round(f * 1000) / 10).toFixed(1)}%`),
+            ),
+          ),
+          h('p', { class: 'muted', style: 'margin:6px 0 0;font-size:.78rem' }, 'Each stack\'s scaring is shared among its critters: by their job in the stack and their level.'),
+        )
+      : null;
+    // charms are further down: say so up top, and the button below takes you to them until you've seen them
+    let charmsSeen = !found;
+    const jump = (): void => found?.el.scrollIntoView({ behavior: this.app.profile.settings.reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    const charmBanner = found
+      ? btn(`${sum.charms.length} collar charm${sum.charms.length > 1 ? 's' : ''} found! Keep or sell ${sum.charms.length > 1 ? 'them' : 'it'} below ↓`, jump, 'mint wide', { style: 'margin:6px 0' })
+      : null;
+    const actions = h('div', { class: 'row', style: 'margin-top:10px;position:sticky;bottom:-16px;background:var(--panel2);padding:8px 0' });
     const settle = (): void => {
       found?.settle();
       this.app.saveNow();
@@ -987,6 +1013,7 @@ export class RunScreen implements Screen {
       h('div', { class: 'moment' }, best?.text ?? `Wave ${sum.wave}`),
       h('div', { class: 'plus' }, sum.plus > 0 && sum.oldBest > 0 ? `Wave ${sum.wave}: +${sum.plus} vs your best!` : sum.oldBest > 0 ? `Wave ${sum.wave} (your best is ${Math.max(sum.oldBest, sum.wave)})` : `Wave ${sum.wave}`),
       earned,
+      charmBanner,
       lines.length ? h('ul', { style: 'margin:4px 0 8px;padding-left:20px;line-height:1.5' }, lines) : null,
       h(
         'div',
@@ -996,17 +1023,42 @@ export class RunScreen implements Screen {
         sum.lever ? h('p', { class: 'muted' }, sum.lever) : null,
         sum.next ? h('p', { class: 'muted' }, `Next upgrade: ${sum.next}.`) : null,
       ),
+      share,
       found?.el ?? null,
-      h('div', { class: 'row', style: 'margin-top:10px;position:sticky;bottom:-16px;background:var(--panel2);padding:8px 0' }, btn('Village', () => {
-        settle();
-        close();
-        nav.village();
-      }, 'primary big grow'), btn('Again', () => {
-        settle();
-        close();
-        nav.startRun(sum.level, sum.star);
-      }, 'big grow')),
+      actions,
     );
+    const drawActions = (): void => {
+      if (!charmsSeen) {
+        actions.replaceChildren(btn('See your charms first ↓', jump, 'primary big grow'));
+        return;
+      }
+      actions.replaceChildren(
+        btn('Village', () => {
+          settle();
+          close();
+          nav.village();
+        }, 'primary big grow'),
+        btn('Again', () => {
+          settle();
+          close();
+          nav.startRun(sum.level, sum.star);
+        }, 'big grow'),
+      );
+    };
+    drawActions();
+    if (found && typeof IntersectionObserver !== 'undefined') {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          charmsSeen = true;
+          io.disconnect();
+          drawActions();
+        }
+      }, { threshold: 0.15 });
+      io.observe(found.el);
+    } else if (found) {
+      charmsSeen = true;
+      drawActions();
+    }
     audio.play(sum.cleared ? 'cleared' : 'treat');
     const close = this.app.layers.modal(content, { dismiss: false });
     void p;

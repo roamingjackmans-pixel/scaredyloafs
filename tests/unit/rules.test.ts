@@ -224,3 +224,23 @@ describe('scared predators vanish where they stand', () => {
     expect(p.state).toBe(2);
   });
 });
+
+describe('who did the scaring', () => {
+  it('every critter gets its share, and the shares add up to the whole', () => {
+    const p = defaultProfile(0);
+    const run = Run.create(buildSetup(p, { levelId: 'l1', star: 0, seed: 9 }));
+    run.s.berries = 500;
+    for (let i = 0; i < 8; i++) run.call();
+    for (let i = 0; i < 30 * 120; i++) {
+      run.step(1 / 30);
+      if (run.s.offer) run.pickTreat(0);
+      if (run.s.over) break;
+    }
+    run.s.over = true;
+    const sum = finishRun(p, run.s);
+    expect(sum.scareShare.length).toBeGreaterThan(0);
+    const total = sum.scareShare.reduce((a, [, f]) => a + f, 0);
+    expect(total).toBeCloseTo(1, 6);
+    for (let i = 1; i < sum.scareShare.length; i++) expect(sum.scareShare[i]![1]).toBeLessThanOrEqual(sum.scareShare[i - 1]![1]);
+  });
+});

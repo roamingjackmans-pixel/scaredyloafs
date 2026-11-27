@@ -440,6 +440,8 @@ export interface RunSummary {
   decor: string[];
   moments: Moment[];
   topType?: ScareType;
+  /** each critter's share of the run's scaring, biggest first (fractions that add up to 1) */
+  scareShare: [string, number][];
   eaten: [string, number][];
   lever?: string;
   next?: string;
@@ -644,13 +646,15 @@ export function finishRun(p: Profile, s: RunState, now = Date.now()): RunSummary
   // the summary's levers
   const eaten = Object.entries(s.rec.eaten).sort((a, b) => b[1] - a[1]);
   const topType = (Object.entries(s.rec.byType).sort((a, b) => b[1] - a[1])[0]?.[0] as ScareType) ?? undefined;
+  const scareTotal = Object.values(s.rec.bySpecies ?? {}).reduce((a, b) => a + b, 0);
+  const scareShare: [string, number][] = scareTotal > 0 ? Object.entries(s.rec.bySpecies ?? {}).map(([sp, v]) => [sp, v / scareTotal] as [string, number]).sort((a, b) => b[1] - a[1]) : [];
   const nu = nextUpgrade(p);
   const order: Moment['kind'][] = ['cleared', 'combo', 'chain', 'best', 'levelup', 'friends', 'visitor', 'scared'];
   moments.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   return {
     level: lv, star, wave, oldBest, plus: wave - oldBest, cleared: s.cleared, firstClear, bigOne, acorns, pebbles, milestones,
     scared: s.rec.scared, chain: s.rec.bestChain, merges: s.rec.merges, topLevel: s.rec.topLevel, newCombos: s.rec.newCombos, leaderUps, newFriends,
-    visitor: visitor ?? undefined, unlocks, decor, moments, topType, eaten,
+    visitor: visitor ?? undefined, unlocks, decor, moments, topType, scareShare, eaten,
     lever: eaten[0] && !s.cleared ? leverFor(eaten[0][0]) : undefined,
     next: nu ? `${nu.track.name} for ${fmt(nu.cost)} acorns` : undefined,
     minutes, observed, charms,

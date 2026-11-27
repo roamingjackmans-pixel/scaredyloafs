@@ -158,6 +158,8 @@ export interface RunState {
     bestChain: number;
     eaten: Record<string, number>;
     byType: Record<string, number>;
+    /** nerve taken, credited to each critter by its share of its stack (job weight × level) */
+    bySpecies?: Record<string, number>;
     newCombos: string[];
     merges: number;
     topLevel: number;
@@ -1342,6 +1344,24 @@ export class Run {
     const st = this.stats.get(spot);
     if (!st) return;
     this.s.rec.byType[st.type] = (this.s.rec.byType[st.type] ?? 0) + amt;
+    this.creditSpecies(spot, amt);
+  }
+
+  /** share a stack's scare among its critters: by job (the base counts a little less) and level */
+  private creditSpecies(spot: number, amt: number): void {
+    const stack = this.s.stacks[spot];
+    if (!stack || amt <= 0) return;
+    const by = (this.s.rec.bySpecies ??= {});
+    const h = stack.members.length;
+    let total = 0;
+    const w = stack.members.map((c, i) => {
+      const x = (h === 1 ? 1 : i === 0 ? B.roleWeight.base : B.roleWeight.middle) * Math.pow(B.mergeMult, c.lv - 1);
+      total += x;
+      return x;
+    });
+    stack.members.forEach((c, i) => {
+      by[c.sp] = (by[c.sp] ?? 0) + (amt * w[i]!) / total;
+    });
   }
 
   /** scare a predator: returns the nerve taken */
@@ -1376,6 +1396,7 @@ export class Run {
     p.lastHit = spot;
     p.lastHitT = this.s.t;
     this.s.rec.byType[type] = (this.s.rec.byType[type] ?? 0) + took;
+    this.creditSpecies(spot, took);
     return took;
   }
 

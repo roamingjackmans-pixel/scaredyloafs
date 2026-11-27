@@ -1213,3 +1213,28 @@ html.reduce .pcard.on {
 .jobs .job.now b {
   color: var(--honey);
 }
+
+/* the run summary: each critter's share of the scaring */
+.scare-share .share-row {
+  display: grid;
+  grid-template-columns: 28px minmax(70px, auto) 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  margin: 3px 0;
+  font-size: calc(0.88rem * var(--text));
+}
+.scare-share .share-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--panel2);
+  overflow: hidden;
+}
+.scare-share .share-bar i {
+  display: block;
+  height: 100%;
+  background: var(--honey);
+  border-radius: inherit;
+}
+.scare-share .share-pct {
+  text-align: right;
+}
