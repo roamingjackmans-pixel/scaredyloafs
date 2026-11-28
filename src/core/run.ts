@@ -59,6 +59,8 @@ export interface Pred {
   knocked?: number;
   /** seconds left of its puff once scared off */
   poof?: number;
+  /** seconds left of dropping in from the trees: it can't be scared or walk until it has landed */
+  land?: number;
   coo: number;
   slows: [number, number, number][]; // [source, amount, time left]
   dots: [number, number, number][]; // [per second, time left, source spot]
@@ -1058,7 +1060,11 @@ export class Run {
     };
     const drop = def.traits.find((t) => t.kind === 'drop');
     if (drop && drop.kind === 'drop') {
-      p.d = this.map.routes[route]!.length * drop.at;
+      // each one lands somewhere new (spread by its uid, not the run's random stream), and takes a moment to land:
+      // a stream of them dropping into one spot and scared off at once looked like one leopard coming back
+      const u = ((p.uid * 0.6180339887) % 1) * 2 - 1;
+      p.d = this.map.routes[route]!.length * Math.max(0.05, Math.min(0.9, drop.at + (drop.spread ?? 0) * u));
+      p.land = B.dropLand;
       this.observe(e.kind, 'drop');
     }
     if (e.boss === 2) p.from = p.d;
@@ -1066,7 +1072,7 @@ export class Run {
     p.x = pos.x;
     p.y = pos.y;
     s.preds.push(p);
-    this.events.push({ t: 'spawn', uid: p.uid, kind: p.kind, boss: p.boss });
+    this.events.push({ t: 'spawn', uid: p.uid, kind: p.kind, boss: p.boss, drop: p.land ? 1 : 0 });
   }
 
   // ----------------------------------------------------------------------------------------------- the tick
@@ -1181,6 +1187,11 @@ export class Run {
         // scared off: it vanishes where it stands in a little puff (off home!), startling everyone right next to it
         p.poof = (p.poof ?? B.poofSeconds) - dt;
         if (p.poof <= 0) p.state = 2;
+        continue;
+      }
+      if (p.land && p.land > 0) {
+        // dropping in from the trees: it lands where it is, then sets off
+        p.land = Math.max(0, p.land - dt);
         continue;
       }
       // dots (Aww)
@@ -1384,7 +1395,7 @@ export class Run {
 
   /** can this predator be scared right now? */
   private targetable(p: Pred): boolean {
-    return p.state === 0 && !p.hidden && p.under <= 0 && p.d > 0.2;
+    return p.state === 0 && !p.hidden && p.under <= 0 && p.d > 0.2 && !(p.land && p.land > 0);
   }
 
   private creditType(spot: number, amt: number): void {
@@ -1779,14 +1790,14 @@ export class Run {
   private resolve(): void {
     const s = this.s;
     for (const p of s.preds) if (p.boss === 2 && p.state === 0) this.stubborn(p);
-    for (const p of s.preds) if (p.state === 0 && p.nerve <= 0) this.scareOff(p, p.lastHit, s.chainId++, 0);
+    for (const p of s.preds) if (p.state === 0 && p.nerve <= 0 && !(p.land && p.land > 0)) this.scareOff(p, p.lastHit, s.chainId++, 0);
     // stampedes
     const snow = this.twist('snowballs');
     for (const f of s.preds) {
       if (f.state !== 1) continue;
       const r = B.poofRadius + (f.size - 1) * 0.08 + (snow ? 0.15 : 0);
       for (const p of s.preds) {
-        if (p.state !== 0 || p === f || p.under > 0 || f.bumped.includes(p.uid)) continue;
+        if (p.state !== 0 || p === f || p.under > 0 || (p.land && p.land > 0) || f.bumped.includes(p.uid)) continue;
         if (Math.abs(p.x - f.x) > r || Math.abs(p.y - f.y) > r) continue;
         if (Math.hypot(p.x - f.x, p.y - f.y) > r) continue;
         f.bumped.push(p.uid);

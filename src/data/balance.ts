@@ -39,6 +39,7 @@ export const B = {
   knockMax: 3, // tiles of knockback a predator can take in all (hits and bumps), so a wall slows but never holds forever
   bumpRadius: 0.55, // tiles (old: a fleeing predator's reach as it ran back)
   poofSeconds: 0.45, // a scared-off predator vanishes in a puff this long
+  dropLand: 0.6, // a predator that drops out of the trees takes this long to land (can't be scared or walk meanwhile)
   friendSeconds: 3, // the befriended Big One sits with you this long before the level counts as cleared
   poofRadius: 1.15, // tiles: the puff startles (bumps) every predator this close, which can set off a stampede chain
 

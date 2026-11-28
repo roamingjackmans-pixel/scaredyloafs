@@ -112,12 +112,12 @@ export const PREDATORS: PredatorDef[] = [
     size: 2,
     bounty: 1.7,
     resist: { spooky: 1.2, pesky: 0.8 },
-    traits: [{ kind: 'drop', at: 0.35 }],
+    traits: [{ kind: 'drop', at: 0.35, spread: 0.1 }],
     look: { body: '#b8a98c', belly: '#e6dcc6', dark: '#3e3a34', accent: '#5a5246', w: 22, h: 15, ears: 'round', tail: 'long', snout: 'short', pattern: 'spots' },
     journal: {
       text: 'A tree-climber with cloud-shaped spots and a very long tail.',
       behaviours: [
-        { id: 'drop', text: 'Drops out of the trees a third of the way down the path, skipping the start.' },
+        { id: 'drop', text: 'Drops out of the trees a quarter to nearly halfway down the path, each one somewhere new, skipping the start. It can\'t be scared until it has landed.' },
         { id: 'resist', text: 'Nervous of shadows (Spooky +20%), but dodges thrown things (Pesky −20%).' },
       ],
     },

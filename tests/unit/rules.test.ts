@@ -225,6 +225,36 @@ describe('scared predators vanish where they stand', () => {
   });
 });
 
+describe('leopards dropping out of the trees', () => {
+  it('each lands somewhere new, and cannot be scared until it has landed', () => {
+    const run = Run.create(buildSetup(defaultProfile(0), { levelId: 'l8', star: 0, seed: 5 }));
+    const any = run as any;
+    run.s.waveAt = 1e9;
+    const spots: number[] = [];
+    for (let i = 0; i < 8; i++) {
+      any.spawn({ at: 0, kind: 'leopard', boss: 0, wave: 5 });
+      const p = run.s.preds[run.s.preds.length - 1]!;
+      spots.push(p.d / run.map.routes[p.route]!.length);
+      expect(p.land).toBe(B.dropLand);
+    }
+    for (const f of spots) {
+      expect(f).toBeGreaterThanOrEqual(0.25 - 1e-9);
+      expect(f).toBeLessThanOrEqual(0.45 + 1e-9);
+    }
+    // no two in a row land in the same place
+    for (let i = 1; i < spots.length; i++) expect(Math.abs(spots[i]! - spots[i - 1]!)).toBeGreaterThan(0.01);
+    const p = run.s.preds[0]!;
+    const d = p.d;
+    expect(any.targetable(p)).toBe(false);
+    p.nerve = 0;
+    run.step(B.dropLand / 2);
+    expect(p.state).toBe(0); // still landing: not scared off, not walking
+    expect(p.d).toBe(d);
+    run.step(B.dropLand);
+    expect(p.state).toBe(1); // landed, and the scare it had coming lands too
+  });
+});
+
 describe('how the scaring was done', () => {
   it('each scare type gets its share, and the shares add up to the whole', () => {
     const p = defaultProfile(0);

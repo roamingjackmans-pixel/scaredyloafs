@@ -340,6 +340,17 @@ export class FieldRenderer {
         case 'arrive':
           // a new critter simply appears on top of its stack (no drop-in: it hung in the air while paused)
           break;
+        case 'spawn': {
+          // a leopard dropping out of the trees: leaves flutter down onto it and a puff of dust where it lands, so each
+          // new one reads as a new arrival (not the last one coming back)
+          if (!e.drop) break;
+          const p = predXY(e.uid as number);
+          if (!p) break;
+          for (let i = 0; i < n(6); i++)
+            this.parts.push({ x: p.x + (Math.random() - 0.5) * 14, y: p.y - 14 - Math.random() * 8, vx: (Math.random() - 0.5) * 8, vy: 16 + Math.random() * 10, life: 0, max: 0.9, kind: 'leaf', color: i % 2 ? '#8fbf5a' : '#c8d86a' });
+          this.burst(p.x, p.y + 8, n(4), 'dust', '#e8dcc6');
+          break;
+        }
         case 'merge': {
           this.mergeT.set(e.uid as number, this.time);
           const c = spotXY(e.spot as number);
@@ -776,6 +787,21 @@ export class FieldRenderer {
       ctx.globalAlpha = 1;
       return;
     }
+    if (p.land && p.land > 0) {
+      // just dropped out of the trees: crouched where it landed for a moment (on the ground, so a pause doesn't
+      // leave it hanging in the air)
+      if (reduce) ctx.drawImage(img, x, y);
+      else {
+        const k = p.land / B.dropLand;
+        const sy = 1 - 0.22 * k;
+        ctx.save();
+        ctx.translate(x + img.width / 2, y + img.height);
+        ctx.scale(1 + 0.12 * k, sy);
+        ctx.drawImage(img, -img.width / 2, -img.height);
+        ctx.restore();
+      }
+      return;
+    }
     ctx.globalAlpha = p.hidden ? 0.28 : 1;
     if (p.tumble > 0 && !reduce) {
       ctx.save();
@@ -852,6 +878,11 @@ export class FieldRenderer {
         break;
       case 'dust':
         ctx.fillRect(x - 1, y - 1, 2 + (k < 0.5 ? 1 : 0), 2);
+        break;
+      case 'leaf':
+        // a little leaf that tips from side to side as it falls
+        if (Math.floor(p.life * 6) % 2) ctx.fillRect(x - 1, y, 2, 1);
+        else ctx.fillRect(x, y - 1, 1, 2);
         break;
       default:
         ctx.fillRect(x, y, 1, 1);

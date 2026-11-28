@@ -118,6 +118,12 @@ Choices the build prompt left open, in order, with the reason. Newest last.
   that wasn't placed on every visit, so homes the player put away came back after each run. A home is now set out
   once, when its Big One moves in (`decor.homesOut`, save v7; older saves count every befriended Big One's home as
   already set out). Found combos in the stack panel now tip their own recipe and bonus.
+- **D38 Leopards land somewhere new** (owner's report, 2026-11-28). Every Clouded Leopard dropped into the exact same
+  spot a third of the way down the path, and a strong board scared each one off the moment it appeared, so a stream
+  of them looked like one leopard coming back over and over. Each now lands somewhere between a quarter and nearly
+  halfway down (spread by its id, so the run's random stream is unchanged), crouches for 0.6 s while it lands (it
+  can't be scared or walk meanwhile: `B.dropLand`), and leaves flutter down where it drops. The levels weren't
+  recalibrated (a small change; leopard levels may run a touch slower than before).
 - **D25 Parallel calibration.** `npm run calibrate` (scripts/calibrate-par.mjs) tries 20 difficulty factors per level
   at once, each in its own process, and keeps the closest to the time target: about 10 minutes for 18 levels instead
   of an hour or more. The one-at-a-time bisection stays as `npm run calibrate:slow`.

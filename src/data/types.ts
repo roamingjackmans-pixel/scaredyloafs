@@ -208,7 +208,8 @@ export type Trait =
   | { kind: 'charge'; speed: number; sec: number } // speeds up when pestered (Pesky)
   | { kind: 'dig'; tiles: number } // burrows under a stretch of path once (can't be scared while under)
   | { kind: 'pounce'; tiles: number; every: number } // jumps ahead along the path
-  | { kind: 'drop'; at: number } // appears partway down the path (fraction 0..1)
+  | { kind: 'drop'; at: number; spread?: number } // appears partway down the path (fraction 0..1), each one up to
+  //   `spread` either side of `at` so a stream of them doesn't keep landing in one spot
   | { kind: 'stubborn'; regen: number; delay: number } // nerve recovers when left alone
   | { kind: 'leap'; tiles: number; at: number } // leaps a stretch once, at a fraction of the route
   | { kind: 'coldproof' } // ignores snow, ice and blizzard

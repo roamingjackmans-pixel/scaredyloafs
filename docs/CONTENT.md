@@ -34,7 +34,7 @@ Generated from `src/data/*` by `npm run content`. **Spoilers**: this lists every
 | Badger | 1.3 | 0.7 | 2 | spooky ×0.7 | Digs under a stretch of path once; nothing can scare it while it is underground. Lives in the dark: shadows (Spooky) bother it less. |
 | Tiger | 1.8 | 0.78 | 3 | startle ×0.45, aww ×1.25 | Hides in tall grass and fog: can't be scared until a lookout or a lantern spots it. Shrugs off surprises: Startle barely freezes it. A big kitten at heart: Aww works 25% better. Growls now and then; stacks nearby gulp. |
 | Lynx | 1 | 0.8 | 2 | loud ×1.2 | Pounces two tiles ahead along the path every few seconds. Sensitive ears: Loud scares it 20% more. |
-| Clouded Leopard | 1.2 | 0.72 | 2 | spooky ×1.2, pesky ×0.8 | Drops out of the trees a third of the way down the path, skipping the start. Nervous of shadows (Spooky +20%), but dodges thrown things (Pesky −20%). |
+| Clouded Leopard | 1.2 | 0.72 | 2 | spooky ×1.2, pesky ×0.8 | Drops out of the trees a quarter to nearly halfway down the path, each one somewhere new, skipping the start. It can't be scared until it has landed. Nervous of shadows (Spooky +20%), but dodges thrown things (Pesky −20%). |
 | Wolf | 0.85 | 0.92 | 1 | loud ×0.5 | Braver near other wolves: +12% nerve for each wolf close by. Howls back: Loud scares it only half as much. Howls now and then; stacks nearby gulp. |
 | Wolverine | 1.5 | 0.74 | 2 | aww ×0.75 | Stubborn: its nerve comes back if you leave it alone for a moment. Hard to charm: Aww works 25% less. |
 | Snow Leopard | 1.3 | 0.76 | 2 | startle ×0.8, aww ×1.15 | Leaps over three tiles of path once, halfway down. Calm and fluffy: Startle works a little less, Aww a little more. |

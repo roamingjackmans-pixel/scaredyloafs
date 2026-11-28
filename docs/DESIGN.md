@@ -119,7 +119,7 @@ defense works this way.
 - 10 types (full behaviours in CONTENT.md): Bear (huge nerve, loves sweets: Pesky ×1.5, terrified of bees),
   Boar (charges faster when pestered), Badger (digs under a stretch of path), Tiger (hidden in tall grass until a
   lookout or lantern spots it, shrugs off Startle), Lynx (pounces ahead along the path), Clouded Leopard (drops from
-  the trees partway down the path), Wolf (packs, howls back: Loud ×0.5, braver near other wolves), Wolverine
+  the trees a quarter to nearly halfway down the path, each somewhere new, and can't be scared until it has landed), Wolf (packs, howls back: Loud ×0.5, braver near other wolves), Wolverine
   (stubborn: nerve recovers unless pressure is kept up), Snow Leopard (leaps over a stretch), Polar Bear (ignores
   cold twists, huge).
 - Every 10th wave brings a big pack leader; wave 100 is the level's Big One (big nerve, its own gentle trick).
