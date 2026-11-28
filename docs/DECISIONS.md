@@ -107,6 +107,13 @@ Choices the build prompt left open, in order, with the reason. Newest last.
   Only the direction changes, never the length. Stored per level in `Profile.sunPick` (v6) and passed as
   `RunSetup.sun`; lantern levels and night tiers keep lantern light. Bots and FlashGames use each level's usual light,
   so pacing and daily runs are unchanged (not recalibrated, by the owner's choice).
+- **D36 Freezes slow, never stop working** (owner's rule, 2026-11-27, after an all-Startle team couldn't stop the Big
+  One for a second: freezes added 35% resistance each up to 100%). Now each freeze adds 10% freeze resistance (its
+  own, apart from Aww's coo resistance), up to 20%, fading while not frozen; a frozen predator creeps at its
+  resistance, so an army of freezes holds anything to a fifth of its speed, five times as long to reach the end.
+  Freeze lengths still shrink for leaders (×0.6) and Big Ones (×0.4, shruggers ×0.15). Neither the levels nor the
+  playstyle check were rerun, by the owner's choice (freezes are stronger, so levels with Startle teams may go a
+  little faster than the pacing targets).
 - **D25 Parallel calibration.** `npm run calibrate` (scripts/calibrate-par.mjs) tries 20 difficulty factors per level
   at once, each in its own process, and keeps the closest to the time target: about 10 minutes for 18 levels instead
   of an hour or more. The one-at-a-time bisection stays as `npm run calibrate:slow`.

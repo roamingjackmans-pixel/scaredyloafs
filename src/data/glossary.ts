@@ -57,7 +57,7 @@ export const GLOSSARY = {
   loud: { name: 'Loud', text: 'Every so often, a big burst that scares every predator near the stack.' },
   spooky: { name: 'Spooky', text: 'Scares through its shadow, all the time, so place it where its shadow falls across the path.' },
   pesky: { name: 'Pesky', text: 'Throws pies, shells and acorns at one predator at a time, from far away, and slows it down.' },
-  startle: { name: 'Startle', text: 'A sudden jump that scares the first predator in reach and freezes it for a moment.' },
+  startle: { name: 'Startle', text: 'A sudden jump that scares the first predator in reach and freezes it for a moment. Each freeze makes that predator 10% harder to stop, up to 20%: a frozen predator then creeps along at that share of its speed, so lots of freezes hold even the Big One to a fifth of its speed.' },
   aww: { name: 'Aww', text: 'So cute that a predator stops to coo and loses nerve for a few seconds, and the cooing spreads to its neighbours.' },
   stampede: {
     name: 'Stampede',

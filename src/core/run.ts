@@ -49,8 +49,12 @@ export interface Pred {
   from?: number;
   wave: number;
   freeze: number;
-  /** freezes and coos wear off with use: each one adds to this, and it fades over a few seconds */
+  /** coos wear off with use: each second of cooing adds to this, and it fades over a few seconds */
   resist: number;
+  /** freeze resistance: each freeze adds 10%, up to 20%, fading when it isn't frozen */
+  fr?: number;
+  /** while frozen it creeps along at this share of its speed (its freeze resistance when the freeze landed) */
+  creep?: number;
   /** tiles of knockback taken so far (each predator can only be pushed back so far: no endless holds) */
   knocked?: number;
   /** seconds left of its puff once scared off */
@@ -880,6 +884,7 @@ export class Run {
       case 'freezeAll':
         for (const p of walking) {
           p.freeze = Math.max(p.freeze, ab.n);
+          p.creep = 0;
           cut(p, 0.25);
         }
         break;
@@ -1164,7 +1169,8 @@ export class Run {
         p.markT -= dt;
         if (p.markT <= 0) p.mark = 0;
       }
-      if (p.resist > 0) p.resist = Math.max(0, p.resist - (B.scare.startle.resist / B.scare.startle.resistFade) * dt);
+      if (p.resist > 0) p.resist = Math.max(0, p.resist - (B.scare.aww.resist / B.scare.aww.resistFade) * dt);
+      if (p.fr && p.freeze <= 0) p.fr = Math.max(0, p.fr - (B.scare.startle.resist / B.scare.startle.resistFade) * dt);
       if (p.chargeT > 0) p.chargeT -= dt;
       if (p.state === 3) {
         // made friends: it sits down where it is and stays
@@ -1217,6 +1223,16 @@ export class Run {
       }
       if (p.freeze > 0) {
         p.freeze -= dt;
+        // a predator that has been frozen before creeps along at its freeze resistance (no pounces or leaps meanwhile)
+        const creep = p.creep ?? 0;
+        if (creep <= 0) continue;
+        const cv = this.speedOf(p) * dt * creep;
+        if (p.under > 0) p.under = Math.max(0, p.under - cv);
+        p.d += cv;
+        const cpos = routePos(route, p.d);
+        p.x = cpos.x;
+        p.y = cpos.y;
+        if (p.d >= route.length) this.reachVillage(p);
         continue;
       }
       let v = this.speedOf(p) * dt;
@@ -1604,7 +1620,7 @@ export class Run {
 
   private freezeP(p: Pred, sec: number): void {
     const def = PREDATOR_BY_ID[p.kind]!;
-    let f = sec * (def.resist?.startle ?? 1) * Math.max(0, 1 - p.resist);
+    let f = sec * (def.resist?.startle ?? 1);
     if (def.traits.some((t) => t.kind === 'shrug')) {
       f *= 0.5;
       this.observe(p.kind, 'shrug');
@@ -1614,7 +1630,10 @@ export class Run {
       f *= big.trick.kind === 'shrug' ? 0.15 : 0.4;
     } else if (p.boss === 1) f *= 0.6;
     p.freeze = Math.max(p.freeze, f);
-    p.resist = Math.min(1, p.resist + B.scare.startle.resist);
+    // each freeze makes it 10% harder to stop, never more than 20%: the first stops it dead, later ones let it creep
+    const fr = p.fr ?? 0;
+    p.creep = fr;
+    p.fr = Math.min(B.scare.startle.resistMax, fr + B.scare.startle.resist);
   }
 
   // ----------------------------------------------------------------------------------------------- shadows

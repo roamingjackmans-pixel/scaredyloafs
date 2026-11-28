@@ -102,7 +102,9 @@ defense works this way.
 - Shadow length `(0.9 + 0.55 × height) tiles × shape length`, width × shape width; fog ×0.7, blizzard ×0.6,
   lantern nights point away from the nearest lantern (lantern reach 4 tiles; outside it, no shadow).
 - Slows: the same stack never stacks its slow; different stacks multiply (floor 35% speed).
-- Startle resistance: each freeze on a predator adds 35% resistance that fades over 3 s (no freeze-lock).
+- Startle resistance: each freeze on a predator adds 10% resistance, up to 20%, fading 10% every 2 s while it isn't
+  frozen. A frozen predator creeps along at its resistance (the first freeze stops it dead), so a stream of freezes
+  holds it, Big Ones too, to a fifth of its speed but never stops it for good.
 
 ## 4. Predators
 
@@ -236,9 +238,9 @@ can be reread in the journal.
   fennec), Cuddle Stampede (quokka, puppy, lamb, duckling). Each style's bonus grows with how many of its species are
   on the board (2, 3, 4), so every style needs four kinds of critter to really work. Measured by the style bot
   (`npm run balance`): the best style reaches at most ~20% further than the third best (1.06 at release).
-- **Holds wear off:** freezes and coos add to a predator's resistance (coos for every second they hold), which fades
-  over a few seconds, so a predator is held at most about a third of the time; and it can only be knocked back 3
-  tiles in all. A defensive team slows predators a great deal but never holds
+- **Holds wear off:** coos add to a predator's resistance for every second they hold, which fades over a few
+  seconds, so a predator is cooed at most about a third of the time; frozen predators keep creeping at up to a fifth
+  of their speed; and a predator can only be knocked back 3 tiles in all. A defensive team slows predators a great deal but never holds
   them forever, so a harder level always asks for more scaring.
 - **Collar charms** (`src/data/charms.ts`, `src/core/charms.ts`): random loot with 1–3 good perks, each with a 30%
   chance of one downside (from any style, never touching its own perk's stat). Perks belong to a style (or Thrift)

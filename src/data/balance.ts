@@ -83,8 +83,10 @@ export const B = {
     loud: { every: 1.25, reach: 1.6, power: 0.75 },
     spooky: { perSec: 1.5, shadowBonus: 1.25 },
     pesky: { every: 1.0, reach: 2.6, power: 1.25, slow: 0.25, slowDur: 1.6 },
-    startle: { every: 1.6, reach: 1.8, power: 1.1, freeze: 0.55, resist: 0.35, resistFade: 3 },
-    aww: { every: 2.0, reach: 2.0, power: 2.0, coo: 0.8, dot: 3, spread: 0.4, spreadReach: 1.0, resist: 0.35 }, // resist: per second of coo
+    // freezes (owner's rule, 2026-11-27): each makes that predator 10% harder to stop, up to 20%; while frozen it creeps
+    // at its resistance, so a stream of freezes holds it at a fifth of its speed but never makes it immune
+    startle: { every: 1.6, reach: 1.8, power: 1.1, freeze: 0.55, resist: 0.1, resistMax: 0.2, resistFade: 2 },
+    aww: { every: 2.0, reach: 2.0, power: 2.0, coo: 0.8, dot: 3, spread: 0.4, spreadReach: 1.0, resist: 0.35, resistFade: 3 }, // resist: per second of coo
   },
   loom: 0.12,
   slowFloor: 0.35,

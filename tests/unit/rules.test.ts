@@ -362,3 +362,46 @@ describe('time of day', () => {
   });
 });
 
+describe('freezes', () => {
+  const walk = (freezeEvery: number | null, seconds: number): { d: number; firstStop: number } => {
+    const run = Run.create(buildSetup(defaultProfile(0), { levelId: 'l1', star: 0, seed: 3 }));
+    const any = run as any;
+    run.s.wave = 30;
+    run.s.waveAt = 1e9;
+    any.spawn({ at: 0, kind: 'badger', boss: 0, wave: 30 });
+    const p = run.s.preds[0]!;
+    p.nerve = p.max = 1e12;
+    any.freezeP(p, 1);
+    let firstStop = -1;
+    const d0 = p.d;
+    let next = freezeEvery ?? 1e9;
+    for (let t = 0; t < seconds; t += 0.05) {
+      run.step(0.05);
+      if (t < 0.35 && firstStop < 0 && p.d > d0 + 1e-6) firstStop = t;
+      if (freezeEvery !== null && t >= next) {
+        any.freezeP(p, 1);
+        next += freezeEvery;
+      }
+    }
+    return { d: p.d - d0, firstStop };
+  };
+  it('the first freeze stops it dead; a stream of freezes holds it to a fifth of its speed, never zero', () => {
+    const free = (() => {
+      const run = Run.create(buildSetup(defaultProfile(0), { levelId: 'l1', star: 0, seed: 3 }));
+      const any = run as any;
+      run.s.wave = 30;
+      run.s.waveAt = 1e9;
+      any.spawn({ at: 0, kind: 'badger', boss: 0, wave: 30 });
+      const p = run.s.preds[0]!;
+      p.nerve = p.max = 1e12;
+      for (let t = 0; t < 12; t += 0.05) run.step(0.05);
+      return p.d;
+    })();
+    const held = walk(0.4, 12);
+    expect(held.firstStop).toBe(-1);
+    const share = held.d / free;
+    expect(share).toBeGreaterThan(0.15);
+    expect(share).toBeLessThan(0.25);
+  });
+});
+
