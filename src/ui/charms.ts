@@ -65,7 +65,9 @@ export function chestPanel(app: App, opts: { pick?: { slot: number }; onChange?:
   let query = '';
   let sort: 'new' | 'rank' | 'team' = opts.pick ? 'team' : 'new';
   let shown = 40;
-  const body = h('div');
+  // the search box stays put while the rest redraws, so typing never loses focus
+  const head = h('div');
+  const rest = h('div');
   const search = h('input', { type: 'text', placeholder: 'Search: "defense", "quokka faster", "slow"...', 'aria-label': 'Search charms', style: 'width:100%;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg2);padding:6px 10px' }) as HTMLInputElement;
   search.addEventListener('input', () => {
     query = search.value;
@@ -124,9 +126,8 @@ export function chestPanel(app: App, opts: { pick?: { slot: number }; onChange?:
       shown = 40;
       draw();
     }, style === id ? 'primary' : '', { style: 'min-height:36px;font-size:.8rem;padding:4px 10px' });
-    setKids(body, 
-      h('div', { class: 'panel-head' }, h('h2', null, opts.pick ? `Charm for slot ${opts.pick.slot + 1}` : 'Charm Chest'), tip(h('span', { class: 'chip' }, `${p.charms.chest.length} / ${CHEST_SIZE}`), 'chest'), btn(icon('close'), () => close(), 'ghost', { 'aria-label': 'Close' })),
-      search,
+    setKids(head, h('div', { class: 'panel-head' }, h('h2', null, opts.pick ? `Charm for slot ${opts.pick.slot + 1}` : 'Charm Chest'), tip(h('span', { class: 'chip' }, `${p.charms.chest.length} / ${CHEST_SIZE}`), 'chest'), btn(icon('close'), () => close(), 'ghost', { 'aria-label': 'Close' })));
+    setKids(rest, 
       h('div', { class: 'tabs', style: 'margin-top:6px' }, chip('all', 'All'), chip('worn', 'Worn'), STYLE_FILTERS.map((f) => chip(f.id, f.label))),
       h('div', { class: 'row', style: 'margin-bottom:6px' }, h('span', { class: 'muted', style: 'font-size:.85rem' }, `${list.length} charm${list.length === 1 ? '' : 's'} · sort:`), (['new', 'rank', 'team'] as const).map((k) => btn({ new: 'Newest', rank: 'Strongest', team: 'Best for my team' }[k], () => {
         sort = k;
@@ -140,7 +141,7 @@ export function chestPanel(app: App, opts: { pick?: { slot: number }; onChange?:
     );
   };
   draw();
-  close = app.layers.sheet(body, { cls: 'tall', modalBack: true });
+  close = app.layers.sheet(h('div', null, head, search, rest), { cls: 'tall', modalBack: true });
   return close;
 }
 

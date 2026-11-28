@@ -22,7 +22,7 @@ import { WORKSHOP } from '../data/workshop';
 import {
   adoptVisitor, buyTrack, canBuy, cancelQueued, features, friendLevel, isCleared, isUnlocked, leaderName, leaderOf, leaderSpecies, levelRec,
   researchAvailable, researchCost, researchMs, researchSlots, startResearch, teamSize, trackCost, trackEffect, trackLevel, trackMaxed, trackUnlocked,
-  minTeam, pickedTeam, unlockedSpecies, validTeam, xpForLevel,
+  mightFor, minTeam, pickedTeam, unlockedSpecies, validTeam, xpForLevel,
 } from '../core/meta';
 import { fmt, fmtMult, fmtTime } from '../core/num';
 import { defaultProfile, defaultSettings, type Profile } from '../core/profile';
@@ -424,6 +424,12 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
   let picked = app.profile.lastLevel && isUnlocked(app.profile, app.profile.lastLevel) ? app.profile.lastLevel : 'l1';
   let star = 0;
   let step: 'level' | 'team' = 'level';
+  // a new step starts at the top of the panel
+  const toTop = (): void => {
+    const sheets = document.querySelectorAll('.sheet');
+    const sh = sheets[sheets.length - 1];
+    if (sh) sh.scrollTop = 0;
+  };
   return openPanel(app, (close, redraw) => {
     const p = app.profile;
     if (step === 'level') {
@@ -460,6 +466,7 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
         // start from a full team; taking someone off then leaves a gap to fill
         p.team = validTeam(p);
         redraw();
+        toTop();
       }, 'primary big wide')));
     }
     // team
@@ -467,14 +474,21 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
     const least = minTeam(p);
     const team = pickedTeam(p);
     const unlocked = unlockedSpecies(p);
-    const grid = h('div', { class: 'grid2' });
+    const grid = h('div', { class: 'grid2 team-grid' });
+    const mights = mightFor(p);
     for (const sp of unlocked) {
       const s = SPECIES_BY_ID[sp]!;
       const on = team.includes(sp);
+      const lead = leaderOf(p, sp);
+      const quirk = s.leaders.find((l) => l.id === lead)?.quirk;
+      const t = s.top.type;
+      const sc = B.scare;
+      const reach = t === 'spooky' ? `Scares through its ${s.top.shadow} shadow` : `Reach ${sc[t].reach} · acts every ${sc[t].every} s${t === 'loud' ? ' · hits all in reach' : ''}`;
+      const job = (label: string, j: { name: string; text: string }): HTMLElement => h('div', { class: 'tjob' }, h('b', null, `${label} `), `${j.name}: ${j.text}`);
       grid.appendChild(
         h(
           'button',
-          { class: `item btn ${on ? 'sel' : ''}`, type: 'button', style: 'justify-content:flex-start;text-align:left', on: { click: () => {
+          { class: `item btn team-card ${on ? 'sel' : ''}`, type: 'button', 'aria-pressed': String(on), on: { click: () => {
             // tap a teammate to take them off, then tap someone else to bring them in
             const t = pickedTeam(p);
             if (t.includes(sp)) p.team = t.filter((x) => x !== sp);
@@ -483,8 +497,18 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
             audio.play('tap');
             redraw();
           } } },
-          critterPic(sp, 'sm'),
-          h('div', { class: 'grow' }, h('div', { style: 'font-weight:800' }, s.name), h('div', { class: 'row', style: 'gap:4px' }, typeIcon(s.top.type), h('span', { class: 'muted', style: 'font-size:.75rem' }, leaderName(leaderOf(p, sp))))),
+          h(
+            'div',
+            { class: 'row', style: 'gap:8px;align-items:center' },
+            critterPic(sp, 'sm', p.critters[lead]?.coloring),
+            h('div', { class: 'grow' }, h('div', { style: 'font-weight:800' }, s.name, ' ', typeTag(t)), h('div', { class: 'muted', style: 'font-size:.75rem' }, `Might ${fmtMult(s.might * (mights[sp] ?? 1))} · led by ${leaderName(lead)}, Lv ${p.critters[lead]?.level ?? 1}`)),
+            h('span', { class: `tag ${on ? 'mult' : ''}`, style: 'font-size:.72rem' }, on ? '✓ On the team' : 'Tap to add'),
+          ),
+          h('div', { class: 'muted', style: 'font-size:.75rem;margin:4px 0 2px' }, reach),
+          job('Top', s.top),
+          job('Middle', s.middle),
+          job('Base', s.base),
+          quirk ? h('div', { class: 'tjob' }, h('b', null, 'Quirk '), `${quirk.name}: ${quirk.text}`, h('span', { class: 'muted' }, ' (once per stack)')) : null,
         ),
       );
     }
@@ -509,6 +533,7 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
       h('div', { class: 'row', style: 'position:sticky;bottom:-12px;background:var(--panel2);padding:8px 0' }, btn(h('span', { class: 'row' }, icon('back'), 'Places'), () => {
         step = 'level';
         redraw();
+        toTop();
       }, 'big'), team.length >= least
         ? btn('Off we go!', () => {
             close();

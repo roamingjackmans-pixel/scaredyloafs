@@ -204,6 +204,13 @@ test('a long run finds collar charms; keep them from the summary and they are in
   await tapLot(page, 9, 12);
   await expect(page.getByRole('heading', { name: 'Charm Chest' })).toBeVisible();
   await page.getByRole('button', { name: /Empty charm slot 1/ }).click();
+  // typing a search keeps the box focused letter after letter
+  const box = page.getByRole('textbox', { name: 'Search charms' });
+  await box.click();
+  await page.keyboard.type('quokka', { delay: 30 });
+  await expect(box).toHaveValue('quokka');
+  await expect(box).toBeFocused();
+  await box.fill('');
   await page.getByRole('button', { name: 'Wear this' }).first().click();
   const worn = await page.evaluate(() => ((window as unknown as { __sl: SL }).__sl.app.profile as unknown as { charms: { worn: number[] } }).charms.worn.length);
   expect(worn).toBe(1);
