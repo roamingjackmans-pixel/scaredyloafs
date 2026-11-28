@@ -469,3 +469,25 @@ test('the time of day can be picked before a run, and it decides which way shado
   await expect.poll(() => page.evaluate(() => ((window as unknown as { __sl: SL }).__sl.run() as unknown as { s: { setup: { sun?: number } } } | null)?.s.setup.sun)).toBe(270);
 });
 
+test('tapping a found combo in a stack shows what it is and its bonus', async ({ page }) => {
+  await startFirstRun(page);
+  await page.evaluate(() => {
+    const sl = (window as unknown as { __sl: SL }).__sl;
+    const r = sl.run()! as unknown as { s: { stacks: ({ spot: number; members: { uid: number; sp: string; lv: number }[] } | null)[] }; map: { spots: unknown[] }; dirty: boolean; invite(sp: string, spot: number): boolean; s2?: unknown };
+    (r.s as unknown as { invites: number }).invites = 5;
+    const spot = r.map.spots.findIndex((_, i) => !r.s.stacks.some((st) => st && st.spot === i));
+    r.invite('raccoon', spot);
+    const st = r.s.stacks.find((x) => x && x.spot === spot)!;
+    // a raccoon on top with a raccoon in the middle (different levels, so they don't merge): Pie Tower
+    st.members = [3, 2, 1].map((lv, i) => ({ ...st.members[0]!, uid: 9001 + i, lv }));
+    r.dirty = true;
+    const sc = sl.app.screen as unknown as { selected: number | null; renderStackSheet(): void };
+    sc.selected = spot;
+    sc.renderStackSheet();
+  });
+  await page.getByText('★ Pie Tower').click();
+  await expect(page.locator('.tip-bubble')).toContainText('Pie Tower');
+  await expect(page.locator('.tip-bubble')).toContainText('twice the pies');
+  await expect(page.locator('.tip-bubble')).toContainText('×1.6');
+});
+

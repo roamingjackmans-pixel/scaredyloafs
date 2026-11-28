@@ -33,6 +33,14 @@ export function tip<T extends HTMLElement | SVGElement>(el: T, key: TipKey, extr
   return el;
 }
 
+/** a tip with its own name and text (a found combo, say), filed under a glossary key for its kind */
+export function tipAs<T extends HTMLElement | SVGElement>(el: T, key: TipKey, name: string, text: string, extra?: string): T {
+  tip(el, key, extra);
+  el.setAttribute('data-tip-name', name);
+  el.setAttribute('data-tip-text', text);
+  return el;
+}
+
 export function tipText(key: TipKey): { name: string; text: string } {
   return GLOSSARY[key];
 }
@@ -55,7 +63,7 @@ export function showTip(el: HTMLElement): void {
     document.body.appendChild(bubble);
   }
   const extra = el.getAttribute('data-tip-extra');
-  bubble.replaceChildren(h('b', null, g.name), h('span', null, g.text));
+  bubble.replaceChildren(h('b', null, el.getAttribute('data-tip-name') ?? g.name), h('span', null, el.getAttribute('data-tip-text') ?? g.text));
   if (extra) bubble.appendChild(h('em', null, extra));
   current = el;
   el.setAttribute('aria-describedby', 'tip-bubble');

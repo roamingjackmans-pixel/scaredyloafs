@@ -26,7 +26,7 @@ import { FLASH_NAMES } from '../flash/names';
 import { foundCharms } from './charms';
 import { STYLE_BY_ID, type StyleId } from '../data/styles';
 import { wornCharms } from '../core/meta';
-import { tip } from './tips';
+import { tip, tipAs } from './tips';
 import { RunTutorial } from './tutorial';
 import { GLOSSARY, TYPE_SHORT, type TipKey } from '../data/glossary';
 
@@ -537,7 +537,12 @@ export class RunScreen implements Screen {
         statTag('height', `Height ${st.members.length}/${stat.heightCap}`),
       ),
       stat.together <= 1.001 ? h('p', { class: 'muted', style: 'margin:0 0 6px;font-size:.85rem' }, run.map.spots[spot]!.neighbours.length ? 'On its own: put a critter on one of the glowing spots near this one, and they\'ll work together.' : 'No other spot is near this one, so it always works on its own.') : null,
-      stat.combos.length ? h('div', { class: 'statline' }, stat.combos.map((id) => tip(h('span', { class: 'tag mult' }, `★ ${COMBO_BY_ID[id]?.name ?? id}`), 'combo'))) : null,
+      // found combos: tap one for what it is and what it gives
+      stat.combos.length ? h('div', { class: 'statline' }, stat.combos.map((id) => {
+        const c = COMBO_BY_ID[id];
+        const tag = h('span', { class: 'tag mult' }, `★ ${c?.name ?? id}`);
+        return c ? tipAs(tag, 'combo', c.name, c.text, c.scope === 'board' ? 'This one helps every stack on the field.' : undefined) : tip(tag, 'combo');
+      })) : null,
       stat.type !== 'spooky' ? h('div', { class: 'row', style: 'margin:4px 0 8px' }, tip(h('span', { class: 'muted', style: 'font-size:.85rem' }, 'Aim at'), 'aim'), tm('first', 'First'), tm('bravest', 'Bravest'), tm('closest', 'Closest')) : h('p', { class: 'muted', style: 'font-size:.85rem' }, 'Spooky stacks scare through their shadow, which falls away from the light.'),
     );
     const list = h('div', { class: 'members' });

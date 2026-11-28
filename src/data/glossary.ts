@@ -86,7 +86,7 @@ export const GLOSSARY = {
     name: 'Height',
     text: 'Critters in this stack, and the most this spot can hold. The Stepladder in the Workshop, and some critters at the bottom, let stacks grow taller.',
   },
-  combo: { name: 'Hidden combo', text: 'A special pairing this stack has found, with a bonus of its own. Every combo you find goes in the Field Journal.' },
+  combo: { name: 'Combo', text: 'A special pairing this stack has found, with a bonus of its own. Every combo you find goes in the Field Journal.' },
   aim: { name: 'Aim at', text: 'Which predator in reach the stack scares first: the first in line, the bravest, or the closest.' },
   top: { name: 'Top', text: 'The critter on top decides how the stack scares (Loud, Spooky, Pesky, Startle or Aww) and the shape of its shadow.' },
   middle: { name: 'Middle', text: 'Critters in the middle change how the act works, each in its own way.' },
