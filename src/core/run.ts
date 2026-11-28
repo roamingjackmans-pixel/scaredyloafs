@@ -172,6 +172,8 @@ export interface RunState {
   /** last call/arrival per spot, cosmetic */
   lastArrive: number;
   bossReturn: number;
+  /** the Big One reached the village: the run is over */
+  bigOneWon?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1258,6 +1260,13 @@ export class Run {
     const s = this.s;
     p.state = 2;
     this.leave(p);
+    // the level's Big One getting through ends the run (owner's rule): one try at it per run
+    if (p.boss === 2 && !s.cleared) {
+      s.bigOneWon = true;
+      s.over = true;
+      this.events.push({ t: 'over', reason: 'bigone' });
+      return;
+    }
     if (s.counters.tunnel > 0) {
       s.counters.tunnel--;
       this.events.push({ t: 'tunnel', uid: p.uid });
@@ -1277,7 +1286,6 @@ export class Run {
     s.snacks -= eat;
     s.rec.eaten[p.kind] = (s.rec.eaten[p.kind] ?? 0) + p.size;
     this.events.push({ t: 'eat', uid: p.uid, kind: p.kind, n: eat, village: this.map.routes[p.route]!.village });
-    if (p.boss === 2 && !s.cleared) s.bossReturn = s.t + 6;
     if (s.snacks <= 0) {
       s.snacks = 0;
       s.over = true;

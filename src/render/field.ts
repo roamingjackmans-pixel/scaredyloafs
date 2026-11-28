@@ -104,6 +104,11 @@ export class FieldRenderer {
     this.fctx = this.fullBuf.getContext('2d')!;
   }
 
+  /** art pixels of room above the map, so a tall stack on a top spot never goes off the top (set per run) */
+  pad = 0;
+  /** the level's trees carrying on above the map, behind that room (phones; wide screens use the scenery) */
+  private headroom: HTMLCanvasElement | null = null;
+
   /** on a wide screen: the whole screen in art pixels and where the map sits in it (null: the canvas is the map) */
   private full: { w: number; h: number; mx: number; my: number } | null = null;
   private fullBuf: HTMLCanvasElement;
@@ -115,6 +120,32 @@ export class FieldRenderer {
     this.run = run;
     const region = REGION_BY_ID[run.level.region]!;
     this.bg = levelBackground(run.level, run.map, region.palette, region.id);
+    // room above the map for the tallest stack this run could have on its highest spot (with a treat and a tall base)
+    const cap = run.heightCapOf(-1) + 2;
+    const topY = Math.min(...run.map.spots.map((sp) => sp.y));
+    this.pad = Math.max(0, Math.min(72, Math.ceil((16 + (cap - 1) * STEP - (topY * T + 14) + 3) / 2) * 2));
+    if (this.buf.height !== H + this.pad) {
+      this.buf = makeCanvas(W, H + this.pad);
+      this.bctx = this.buf.getContext('2d')!;
+    }
+    this.headroom = null;
+    if (this.pad > 0) {
+      const hr = makeCanvas(W, this.pad);
+      const hc = hr.getContext('2d')!;
+      const pal = region.palette;
+      hc.fillStyle = pal.grass;
+      hc.fillRect(0, 0, W, this.pad);
+      for (let y = 0; y < this.pad; y++)
+        for (let x = 0; x < W; x++) {
+          const n = noise(x, y - this.pad, 5);
+          if (n < 0.06) {
+            hc.fillStyle = pal.grass2;
+            hc.fillRect(x, y, 1, 1);
+          }
+        }
+      for (let y = this.pad - 12, k = 0; y > -14; y -= 10, k++) for (let x = (k % 2) * 8 - 8; x < W; x += 16) tree(hc, x, y, pal, region.id, x * 5 + y);
+      this.headroom = hr;
+    }
     this.front = run.map.chars.some((r) => r.includes('G')) ? grassFront(run.map, region.palette, 3) : null;
     this.waterTiles = [];
     this.gates = [];
@@ -138,11 +169,11 @@ export class FieldRenderer {
       return;
     }
     this.full = null;
-    const { s, cssW, cssH } = fitScale(box, dpr, W, H);
+    const { s, cssW, cssH } = fitScale(box, dpr, W, H + this.pad);
     this.cssW = cssW;
     this.scale = s;
     const cw = W * s;
-    const ch = H * s;
+    const ch = (H + this.pad) * s;
     if (this.canvas.width !== cw || this.canvas.height !== ch) {
       this.canvas.width = cw;
       this.canvas.height = ch;
@@ -158,9 +189,10 @@ export class FieldRenderer {
 
   /** a wide screen: the map fits the box and the level's grass and trees carry on to the screen's edges */
   private resizeFull(box: { x: number; y: number; w: number; h: number }, dpr: number, alignTop: boolean, screen: { w: number; h: number }): void {
-    const fit = Math.min(box.w / W, box.h / H); // css px per art px
+    // the map and the room above it (for tall stacks) both fit in the box
+    const fit = Math.min(box.w / W, box.h / (H + this.pad)); // css px per art px
     const mx = Math.max(0, Math.round((box.x + (box.w - W * fit) / 2) / fit));
-    const my = Math.max(0, Math.round((alignTop ? box.y : box.y + (box.h - H * fit) / 2) / fit));
+    const my = Math.max(0, Math.round((alignTop ? box.y : box.y + (box.h - (H + this.pad) * fit) / 2) / fit)) + this.pad;
     const fw = Math.max(W + mx, Math.ceil(screen.w / fit));
     const fh = Math.max(H + my, Math.ceil(screen.h / fit));
     this.full = { w: fw, h: fh, mx, my };
@@ -232,7 +264,8 @@ export class FieldRenderer {
       const f = r.width / this.full.w || 1;
       return { x: ((clientX - r.left) / f - this.full.mx) / T, y: ((clientY - r.top) / f - this.full.my) / T };
     }
-    return { x: ((clientX - r.left) / r.width) * B.cols, y: ((clientY - r.top) / r.height) * B.rows };
+    const rows = B.rows + this.pad / T;
+    return { x: ((clientX - r.left) / r.width) * B.cols, y: ((clientY - r.top) / r.height) * rows - this.pad / T };
   }
 
   /** field tile coordinates → client CSS px */
@@ -242,7 +275,8 @@ export class FieldRenderer {
       const f = r.width / this.full.w || 1;
       return { x: r.left + (this.full.mx + tx * T) * f, y: r.top + (this.full.my + ty * T) * f };
     }
-    return { x: r.left + (tx / B.cols) * r.width, y: r.top + (ty / B.rows) * r.height };
+    const rows = B.rows + this.pad / T;
+    return { x: r.left + (tx / B.cols) * r.width, y: r.top + ((ty + this.pad / T) / rows) * r.height };
   }
 
   /** the spot a tap means: the stack drawn there, or the nearest spot within reach of a thumb */
@@ -408,8 +442,15 @@ export class FieldRenderer {
     const t = this.time;
     const ctx = this.bctx;
     const reduce = !!this.settings?.reducedMotion;
+    const pad = this.pad;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
+    // the room above the map: the level's trees (phones), or see-through to the scenery (wide screens)
+    if (pad) {
+      if (this.full || !this.headroom) ctx.clearRect(0, 0, W, pad);
+      else ctx.drawImage(this.headroom, 0, 0);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, pad);
     ctx.drawImage(this.bg, 0, 0);
     const region = REGION_BY_ID[run.level.region]!;
     // water shimmer
@@ -442,10 +483,10 @@ export class FieldRenderer {
       const sx = widPx / sil.width;
       const px = -sh.dy;
       const py = sh.dx;
-      ctx.setTransform(px * sx, py * sx, -sh.dx * sy, -sh.dy * sy, fx - px * (sil.width / 2) * sx + sh.dx * sil.height * sy, fy - py * (sil.width / 2) * sx + sh.dy * sil.height * sy);
+      ctx.setTransform(px * sx, py * sx, -sh.dx * sy, -sh.dy * sy, fx - px * (sil.width / 2) * sx + sh.dx * sil.height * sy, fy - py * (sil.width / 2) * sx + sh.dy * sil.height * sy + pad);
       ctx.globalAlpha = stat?.type === 'spooky' ? 0.42 : 0.22;
       ctx.drawImage(sil, 0, 0);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, pad);
       ctx.globalAlpha = 1;
       // Spooky wisps drift in the shadow
       if (stat?.type === 'spooky' && !paused && Math.random() < 0.06 * (this.settings?.particles ?? 0.8)) {
@@ -582,9 +623,10 @@ export class FieldRenderer {
         fc.fillRect(0, 0, this.full.w, this.full.h);
         fc.globalAlpha = 1;
       }
-      fc.drawImage(this.buf, this.full.mx, this.full.my);
+      fc.drawImage(this.buf, this.full.mx, this.full.my - pad);
       out.drawImage(this.fullBuf, 0, 0, this.canvas.width, this.canvas.height);
     } else out.drawImage(this.buf, 0, 0, this.canvas.width, this.canvas.height);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   /** how far a stack can scare: a soft disc with a dotted edge (a true circle, like the reach check) */
@@ -835,13 +877,13 @@ export class FieldRenderer {
     if (run.s.effects.gust) {
       ctx.globalAlpha = 0.12;
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, -this.pad, W, H + this.pad);
       ctx.globalAlpha = 1;
     }
     if (run.night) {
       ctx.globalAlpha = 0.42;
       ctx.fillStyle = '#141a3a';
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, -this.pad, W, H + this.pad);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'lighter';
       for (const l of run.lanterns) {

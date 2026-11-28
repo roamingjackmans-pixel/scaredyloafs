@@ -28,7 +28,7 @@ export const GLOSSARY = {
     text: "Having 2, 3 or all 4 of a playstyle's critters on the board turns on that style's bonus. The number shows how many are out.",
   },
   effect: { name: 'For a little while', text: 'A short-lived help from a Big Friend or a treat. The number is the seconds left.' },
-  bossNerve: { name: "Big One's nerve", text: 'How brave the Big One still is. Bring it to zero and it puffs off home, and comes back later as a friend.' },
+  bossNerve: { name: "Big One's nerve", text: 'How brave the Big One still is. Bring it to zero and it puffs off home, and comes back later as a friend. If it reaches the village, the run ends.' },
   // ---- the bottom bar
   call: {
     name: 'Call',
@@ -99,7 +99,7 @@ export const GLOSSARY = {
   },
   pebbles: {
     name: 'Shiny pebbles',
-    text: 'For the big unlocks (taller stacks, a bigger team, a fourth treat choice), decorations and town styles. Found at milestones and first clears.',
+    text: 'For the big unlocks (taller stacks, a fourth treat choice), decorations and town styles. Found at milestones and first clears.',
   },
   account: { name: 'Account and cloud save', text: 'Optional. Your save always lives on this device; signing in also keeps a copy you can carry on from on another device.' },
   trackLevel: { name: 'Upgrade level', text: 'How many times this upgrade has been built. Each level adds the effect shown.' },

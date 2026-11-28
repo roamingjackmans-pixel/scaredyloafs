@@ -109,6 +109,13 @@ export function migrate(data: Partial<Profile>): Profile {
   }
   // v4: settings.runNotes (pop-up notes in a run, off by default; filled from the defaults above)
   if ((merged.v ?? 1) < 4) merged.v = 4;
+  // v5: the Bigger Picnic Rug (extra team slots) is gone: its pebbles come back, and the team keeps its first five
+  if ((merged.v ?? 1) < 5) {
+    const rug = merged.workshop['w-team'] ?? 0;
+    if (rug > 0) merged.pebbles += [0, 25, 105][Math.min(2, rug)]!;
+    delete merged.workshop['w-team'];
+    merged.v = 5;
+  }
   merged.v = PROFILE_VERSION;
   return merged;
 }

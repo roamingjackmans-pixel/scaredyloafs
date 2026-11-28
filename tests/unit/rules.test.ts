@@ -244,3 +244,18 @@ describe('how the scaring was done', () => {
     for (let i = 1; i < sum.scareShare.length; i++) expect(sum.scareShare[i]![1]).toBeLessThanOrEqual(sum.scareShare[i - 1]![1]);
   });
 });
+
+describe('the final boss', () => {
+  it('ends the run if it reaches the village', () => {
+    const run = Run.create(buildSetup(defaultProfile(0), { levelId: 'l1', star: 0, seed: 4 }));
+    const any = run as any;
+    any.spawn({ at: 0, kind: 'badger', boss: 2, wave: 100, big: run.level.bigOne });
+    const p = run.s.preds[run.s.preds.length - 1] as unknown as Record<string, any>;
+    expect(p.boss).toBe(2);
+    p.nerve = p.max = 1e12;
+    any.reachVillage(p);
+    expect(run.s.over).toBe(true);
+    expect(run.s.bigOneWon).toBe(true);
+    expect(run.s.cleared).toBe(false);
+  });
+});

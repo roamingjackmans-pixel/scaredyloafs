@@ -350,6 +350,11 @@ export class RunTutorial {
     }
   }
 
+  /** the player pressed Pause or Play themselves while a card was up */
+  playerPaused(): void {
+    this.pausedByUs = false;
+  }
+
   /** the player did something a card was waiting for */
   did(what: 'call' | 'move' | 'inspect'): void {
     if (!this.active) return;

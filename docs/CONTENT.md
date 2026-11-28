@@ -700,7 +700,7 @@ HHHHPHHHVHHH
 | Zoo Day | Seven different species on top of stacks at once. Every stack ×1.3. |
 | Village Fair | Twelve stacks on the board. Together bonus ×1.5 everywhere. |
 
-## Workshop (20 tracks)
+## Workshop (19 tracks)
 
 | track | effect | cost |
 | --- | --- | --- |
@@ -722,7 +722,6 @@ HHHHPHHHVHHH
 | Post Office | Invites refill one wave sooner per level. | 220 × 1.9^level acorns, max 5 |
 | Picnic Table | +1 treat reroll per level. | 120 × 2.2^level acorns, max 3 |
 | Stepladder | Stacks can be one critter taller. | 30, 90 pebbles |
-| Bigger Picnic Rug | One more species on your team. | 25, 80 pebbles |
 | Big Hamper | Four treats to choose from at every picnic. | 70 pebbles |
 
 ## Playstyles (5)

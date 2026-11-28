@@ -377,3 +377,19 @@ test('pop-up notes in a run are off by default and can be switched on', async ({
   await page.getByRole('button', { name: /Call/ }).click();
   await expect(page.getByText('Not enough berries yet.')).toBeVisible();
 });
+
+test('Pause and Play answer every tap, even slow ones', async ({ page }) => {
+  await startFirstRun(page);
+  const btn = page.locator('.bottombar .btn').last();
+  for (let i = 0; i < 6; i++) {
+    const before = await page.evaluate(() => ((window as unknown as { __sl: SL }).__sl.app.screen as unknown as { paused: boolean }).paused);
+    const box = (await btn.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(180);
+    await page.mouse.up();
+    await page.waitForTimeout(60);
+    const after = await page.evaluate(() => ((window as unknown as { __sl: SL }).__sl.app.screen as unknown as { paused: boolean }).paused);
+    expect(after).toBe(!before);
+  }
+});

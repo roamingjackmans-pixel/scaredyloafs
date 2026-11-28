@@ -153,7 +153,7 @@ export class RunScreen implements Screen {
     const wide = wideScreen();
     if (wide) {
       // the field is centred; it moves left only when a stack's panel (on the right) would cover it
-      const fieldW = (box.h * 192) / 256;
+      const fieldW = (box.h * 192) / (256 + this.r.pad);
       if ((vw + fieldW) / 2 > vw - 436) box.w = vw - 436;
     }
     if (!this.canvas.isConnected) this.app.sceneEl.appendChild(this.canvas);
@@ -264,23 +264,21 @@ export class RunScreen implements Screen {
     this.bottom.callCost.textContent = fmt(cost);
     tip(this.bottom.call, 'call', `The next call costs ${fmt(cost)} berries.`);
     this.bottom.call.classList.toggle('off', !run.canCall());
-    clear(this.bottom.invite);
-    this.bottom.invite.append(h('span', { class: 'stack' }, icon('invite'), h('small', null, `Invite ${s.invites}`)));
+    // buttons are only redrawn when what they show changes: redrawing a button under a finger loses the tap
+    redrawIf(this.bottom.invite, `${s.invites}`, () => [h('span', { class: 'stack' }, icon('invite'), h('small', null, `Invite ${s.invites}`))]);
     this.bottom.invite.classList.toggle('off', s.invites <= 0);
-    clear(this.bottom.friend);
     const bf = s.setup.bigFriend ? BIG_ONE_BY_ID[s.setup.bigFriend] : null;
     if (bf) {
-      this.bottom.friend.append(h('span', { class: 'stack' }, pic(bigOnePortrait(bf.id, 1), 'sm'), h('small', null, run.bigFriendReady() ? bf.name : s.bigFriendUses ? 'Resting' : `Wave ${B.bigFriendFromWave}`)));
+      const label = run.bigFriendReady() ? bf.name : s.bigFriendUses ? 'Resting' : `Wave ${B.bigFriendFromWave}`;
+      redrawIf(this.bottom.friend, `${bf.id}|${label}`, () => [h('span', { class: 'stack' }, pic(bigOnePortrait(bf.id, 1), 'sm'), h('small', null, label))]);
       this.bottom.friend.classList.toggle('off', !run.bigFriendReady());
     } else {
-      this.bottom.friend.append(h('span', { class: 'stack' }, icon('friend'), h('small', null, 'No friend yet')));
+      redrawIf(this.bottom.friend, 'none', () => [h('span', { class: 'stack' }, icon('friend'), h('small', null, 'No friend yet'))]);
       this.bottom.friend.classList.add('off');
     }
     this.bottom.undo.classList.toggle('off', !s.undo || s.undo.wave !== s.wave);
-    clear(this.bottom.speed);
-    this.bottom.speed.append(h('span', { class: 'stack' }, icon('speed'), h('small', null, `${this.speed}×`)));
-    clear(this.bottom.pause);
-    this.bottom.pause.append(h('span', { class: 'stack' }, icon(this.paused ? 'play' : 'pause'), h('small', null, this.paused ? 'Play' : 'Pause')));
+    redrawIf(this.bottom.speed, `${this.speed}`, () => [h('span', { class: 'stack' }, icon('speed'), h('small', null, `${this.speed}×`))]);
+    redrawIf(this.bottom.pause, this.paused ? 'play' : 'pause', () => [h('span', { class: 'stack' }, icon(this.paused ? 'play' : 'pause'), h('small', null, this.paused ? 'Play' : 'Pause'))]);
     this.bottom.pause.classList.toggle('mint', this.paused);
     const nextTreat = B.treatEvery - (Math.max(0, s.wave) % B.treatEvery);
     const nextMs = B.milestones.find((m) => m > Math.max(s.wave, s.setup.best));
@@ -298,6 +296,8 @@ export class RunScreen implements Screen {
     if (big) {
       this.top.bossName.textContent = `${BIG_ONE_BY_ID[big.big!]!.name}'s nerve`;
       this.top.bossFill.style.width = `${Math.max(0, (big.nerve / big.max) * 100)}%`;
+      // the final wave's Big One: a red bar (it must not reach the village)
+      this.top.bossFill.style.background = '#d9534f';
     }
     if (force || this.hudT < 0.05) {
       clear(this.top.mods);
@@ -356,6 +356,8 @@ export class RunScreen implements Screen {
 
   togglePause(): void {
     this.paused = !this.paused;
+    // the player took charge of pausing: a tutorial card closing won't undo it
+    this.tutorial?.playerPaused();
     audio.play('tap');
     this.refreshHud(true);
   }
@@ -1013,7 +1015,7 @@ export class RunScreen implements Screen {
     const content = h(
       'div',
       { class: 'summary' },
-      h('p', { class: 'muted', style: 'text-align:center;margin:0' }, sum.cleared ? `${level.name} cleared` : this.run.s.snacks > 0 ? 'You headed home for a rest.' : 'The big ones had a feast and wandered off for a nap.'),
+      h('p', { class: 'muted', style: 'text-align:center;margin:0' }, sum.cleared ? `${level.name} cleared` : this.run.s.bigOneWon ? `${BIG_ONE_BY_ID[level.bigOne]?.name ?? 'The Big One'} made it to the village. So close! It'll be waiting at wave 100 next time.` : this.run.s.snacks > 0 ? 'You headed home for a rest.' : 'The big ones had a feast and wandered off for a nap.'),
       h('div', { class: 'moment' }, best?.text ?? `Wave ${sum.wave}`),
       h('div', { class: 'plus' }, sum.plus > 0 && sum.oldBest > 0 ? `Wave ${sum.wave}: +${sum.plus} vs your best!` : sum.oldBest > 0 ? `Wave ${sum.wave} (your best is ${Math.max(sum.oldBest, sum.wave)})` : `Wave ${sum.wave}`),
       earned,
@@ -1209,4 +1211,11 @@ function statTag(key: TipKey, text: string, cls = ''): HTMLElement {
 /** a desktop or landscape tablet: wide enough for the desktop layout (phones keep theirs) */
 export function wideScreen(): boolean {
   return window.innerWidth >= 900 && window.innerWidth > window.innerHeight;
+}
+
+/** replace an element's contents only when its key changes (so a button isn't rebuilt under a finger mid-tap) */
+function redrawIf(el: HTMLElement, key: string, build: () => Node[]): void {
+  if (el.dataset.k === key) return;
+  el.dataset.k = key;
+  el.replaceChildren(...build());
 }

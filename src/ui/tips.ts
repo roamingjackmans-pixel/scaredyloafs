@@ -4,7 +4,7 @@
 import { GLOSSARY, type TipKey } from '../data/glossary';
 import { h } from './dom';
 
-const HOLD_MS = 420;
+const HOLD_MS = 550; // a slow tap on a button is still a tap
 const HOVER_MS = 280;
 
 let bubble: HTMLElement | null = null;

@@ -32,7 +32,8 @@ Choices the build prompt left open, in order, with the reason. Newest last.
 - **D11 Speeds** 0.25×, 0.5×, 1×, 2×, 3× (0.25× added from R3). "Wait for me" is off by default (it is a toggle in
   the prompt) and one tap in Settings → Play.
 - **D12 Big One at wave 100** has 6× a wave-100 predator's nerve and its own gentle trick. If it reaches the village it
-  eats 20 snacks and comes back for seconds a few seconds later, so a run that reaches it gets several tries.
+  used to eat 20 snacks and come back for seconds; since 2026-11-27 (owner's rule) the Big One reaching the village
+  ends the run, and its nerve bar is red.
 - **D13 Automation early.** Auto-call unlocks by clearing level 1 (low-effort play is an accessibility need, R1/R3);
   auto-merge, favourite treats, auto-boost, auto-invite and Scouting come from the Schoolhouse. The Easy Chair switch
   turns on everything unlocked.

@@ -7,7 +7,7 @@ import type { RunState } from './run';
 import type { Charm } from './charms';
 import { defaultPicnic, type PicnicState } from './picnic';
 
-export const PROFILE_VERSION = 4;
+export const PROFILE_VERSION = 5;
 
 export interface Settings {
   music: number;
