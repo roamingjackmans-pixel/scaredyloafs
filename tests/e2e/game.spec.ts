@@ -393,3 +393,30 @@ test('Pause and Play answer every tap, even slow ones', async ({ page }) => {
     expect(after).toBe(!before);
   }
 });
+
+test('the team picker lets you swap a teammate for someone else', async ({ page }) => {
+  await startFirstRun(page);
+  await page.evaluate(() => {
+    const sl = (window as unknown as { __sl: SL }).__sl;
+    const p = sl.app.profile as unknown as { species: Record<string, { unlocked: boolean }> };
+    for (const k of Object.keys(p.species)) p.species[k]!.unlocked = true;
+    sl.nav.levels!();
+  });
+  await page.getByRole('button', { name: /Choose the team for/ }).click();
+  const on = page.locator('.grid2 .item.sel');
+  const off = page.locator('.grid2 .item:not(.sel)');
+  await expect(on).toHaveCount(5);
+  const gone = (await on.first().locator('div[style*="font-weight"]').textContent())!;
+  const comer = (await off.first().locator('div[style*="font-weight"]').textContent())!;
+  // take one off: the gap stays, and the run can't start a member short
+  await on.first().click();
+  await expect(on).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Pick 1 more' })).toBeDisabled();
+  // bring someone else in
+  await page.locator('.grid2 .item', { hasText: comer }).click();
+  await expect(on).toHaveCount(5);
+  await expect(page.locator('.grid2 .item.sel', { hasText: comer })).toHaveCount(1);
+  await expect(page.locator('.grid2 .item.sel', { hasText: gone })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Off we go!' })).toBeEnabled();
+});
+

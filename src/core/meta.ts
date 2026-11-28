@@ -270,7 +270,18 @@ export function unlockedSpecies(p: Profile): string[] {
   return SPECIES.filter((s) => p.species[s.id]?.unlocked).map((s) => s.id);
 }
 
-/** the team, trimmed to what's unlocked and to the team size */
+/** the critters the player has picked so far, without topping up (the team picker shows gaps while swapping) */
+export function pickedTeam(p: Profile): string[] {
+  const unlocked = new Set(unlockedSpecies(p));
+  return p.team.filter((sp, i) => unlocked.has(sp) && p.team.indexOf(sp) === i).slice(0, teamSize(p));
+}
+
+/** how many a full team holds right now: the team size, or every critter found if there are fewer */
+export function fullTeam(p: Profile): number {
+  return Math.min(teamSize(p), unlockedSpecies(p).length);
+}
+
+/** the team a run uses: the picked critters, topped up to a full team */
 export function validTeam(p: Profile): string[] {
   const unlocked = new Set(unlockedSpecies(p));
   const t = p.team.filter((sp, i) => unlocked.has(sp) && p.team.indexOf(sp) === i).slice(0, teamSize(p));

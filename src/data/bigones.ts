@@ -1,5 +1,5 @@
-// The Big Ones: one per level, met at wave 100. Scared off, each turns up at the village looking a little sheepish and
-// becomes a friend: it moves in with its own building or booth, gives a small permanent bonus (home.mods, a
+// The Big Ones: one per level, met at wave 100. Never scared off: with its nerve gone, each sits down on the field and
+// makes friends, then turns up at the village looking a little sheepish: it moves in with its own building or booth, gives a small permanent bonus (home.mods, a
 // multiplicative layer), and lends its Big Friend ability for runs.
 import type { BigOneDef } from './types';
 

@@ -365,9 +365,19 @@ export class FieldRenderer {
             this.burst(p.x * T, p.y * T, n(4), 'dust', '#e8dcc6');
             const pops = this.settings?.pops ?? 'all';
             const link = e.link as number;
-            if (pops === 'all' || (pops === 'few' && (link >= 2 || (e.boss as number) > 0))) {
+            // (no pop for the ones that simply head home after the Big One)
+            if ((e.berries as number) > 0 && (pops === 'all' || (pops === 'few' && (link >= 2 || (e.boss as number) > 0)))) {
               this.pops.push({ x: p.x * T, y: p.y * T - 14, text: link >= 2 ? `×${link + 1}` : `+${e.berries}`, color: link >= 2 ? '#f6d55c' : '#f59ac0', t: this.time });
             }
+          }
+          break;
+        }
+        case 'bigone': {
+          // the Big One makes friends: hearts, and a little "Friends!" (no flash)
+          const p = run.s.preds.find((q) => q.uid === e.uid);
+          if (p) {
+            this.burst(p.x * T, p.y * T - 18, n(6), 'heart', '#f59ac0');
+            if ((this.settings?.pops ?? 'all') !== 'none') this.pops.push({ x: p.x * T, y: p.y * T - 26, text: 'Friends!', color: '#f59ac0', t: this.time });
           }
           break;
         }
@@ -743,7 +753,8 @@ export class FieldRenderer {
     const flip = this.face.get(p.uid) ?? false;
     const step = Math.floor((p.age * (p.state === 1 ? 8 : 4)) % 2);
     let pose: PredPose = step ? 'walk1' : 'walk0';
-    if (p.state === 1) pose = 'scared';
+    if (p.state === 3) pose = 'sheepish';
+    else if (p.state === 1) pose = 'scared';
     else if (p.freeze > 0) pose = 'scared';
     else if (p.coo > 0) pose = 'sheepish';
     else if (p.hidden) pose = 'sneak';
@@ -757,6 +768,19 @@ export class FieldRenderer {
       ctx.fillRect(Math.round(p.x * T) - 4, Math.round(p.y * T) + 2, 8, 3);
       ctx.fillStyle = '#a6744a';
       ctx.fillRect(Math.round(p.x * T) - 3, Math.round(p.y * T) + 1, 6, 2);
+      return;
+    }
+    if (p.state === 3) {
+      // made friends: it sits right where it is, a heart over its head
+      ctx.drawImage(img, x, y);
+      const hx = Math.round(p.x * T);
+      const hy = y - 4 - (reduce ? 0 : Math.floor(t * 1.5) % 2);
+      ctx.fillStyle = '#f59ac0';
+      ctx.fillRect(hx - 2, hy, 2, 1);
+      ctx.fillRect(hx + 1, hy, 2, 1);
+      ctx.fillRect(hx - 2, hy + 1, 5, 1);
+      ctx.fillRect(hx - 1, hy + 2, 3, 1);
+      ctx.fillRect(hx, hy + 3, 1, 1);
       return;
     }
     if (p.state === 1) {

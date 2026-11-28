@@ -41,8 +41,10 @@ export interface Pred {
   d: number;
   x: number;
   y: number;
-  /** 0 walking, 1 scared off (vanishing in a puff), 2 gone */
-  state: 0 | 1 | 2;
+  /** 0 walking, 1 scared off (vanishing in a puff), 2 gone, 3 made friends (the Big One: it stays right where it is) */
+  state: 0 | 1 | 2 | 3;
+  /** seconds since the Big One made friends */
+  friendT?: number;
   wave: number;
   freeze: number;
   /** freezes and coos wear off with use: each one adds to this, and it fades over a few seconds */
@@ -1146,6 +1148,11 @@ export class Run {
       }
       if (p.resist > 0) p.resist = Math.max(0, p.resist - (B.scare.startle.resist / B.scare.startle.resistFade) * dt);
       if (p.chargeT > 0) p.chargeT -= dt;
+      if (p.state === 3) {
+        // made friends: it sits down where it is and stays
+        p.friendT = (p.friendT ?? 0) + dt;
+        continue;
+      }
       if (p.state === 1) {
         // scared off: it vanishes where it stands in a little puff (off home!), startling everyone right next to it
         p.poof = (p.poof ?? B.poofSeconds) - dt;
@@ -1745,7 +1752,7 @@ export class Run {
     }
     // tidy up
     if (s.preds.length > 60 || s.t % 5 < 0.02) s.preds = s.preds.filter((p) => p.state !== 2);
-    if (s.wave >= B.wavesPerLevel && s.cleared && !s.over && !s.preds.some((p) => p.state === 0)) {
+    if (s.wave >= B.wavesPerLevel && s.cleared && !s.over && !s.preds.some((p) => p.state === 0 || (p.state === 3 && (p.friendT ?? 0) < B.friendSeconds))) {
       s.over = true;
       this.events.push({ t: 'over', reason: 'cleared' });
     }
@@ -1753,6 +1760,10 @@ export class Run {
 
   private scareOff(p: Pred, spot: number, chain: number, link: number): void {
     const s = this.s;
+    if (p.boss === 2) {
+      this.befriend(p, spot);
+      return;
+    }
     p.state = 1;
     p.poof = B.poofSeconds;
     p.freeze = 0;
@@ -1771,10 +1782,36 @@ export class Run {
     this.events.push({ t: 'scare', uid: p.uid, kind: p.kind, link, chain, n: len, berries: Math.round(pay), boss: p.boss });
     if (link > 0) this.events.push({ t: 'chain', chain, n: len, x: p.x, y: p.y });
     this.leave(p);
-    if (p.boss === 2) {
-      s.rec.bigOneScared = true;
-      s.cleared = true;
-      this.events.push({ t: 'bigone', id: p.big });
+  }
+
+  /** the Big One's nerve ran out: it is never scared off. It sits down right where it is and makes friends (owner's
+   * rule), everyone else heads home, and the level counts as cleared once it has settled in */
+  private befriend(p: Pred, spot: number): void {
+    const s = this.s;
+    p.state = 3;
+    p.friendT = 0;
+    p.nerve = 0;
+    p.freeze = 0;
+    p.coo = 0;
+    p.slows = [];
+    p.dots = [];
+    p.tumble = 0;
+    p.lastHit = spot;
+    s.rec.scared++;
+    s.rec.bigOneScared = true;
+    s.cleared = true;
+    this.leave(p);
+    this.events.push({ t: 'bigone', id: p.big, uid: p.uid });
+    // with the Big One won over, everyone else heads home: the field clears
+    s.spawnQ = [];
+    for (const o of s.preds) {
+      if (o === p || o.state !== 0) continue;
+      o.state = 1;
+      o.poof = B.poofSeconds;
+      o.freeze = 0;
+      o.coo = 0;
+      this.leave(o);
+      this.events.push({ t: 'scare', uid: o.uid, kind: o.kind, link: 0, chain: s.chainId++, n: 1, berries: 0, boss: o.boss });
     }
   }
 

@@ -2,8 +2,8 @@
 
 Tiny, clumsy, adorable critters defend their village from big, hungry, grumpy predators by climbing onto each
 other's shoulders to look big and scary. Predators are never hurt: they get scared off, yelp, and vanish home in a
-puff that startles the ones beside them. Scare off a level's Big One at wave 100 and it turns up at the village
-looking a little sheepish and becomes a friend.
+puff that startles the ones beside them. A level's Big One at wave 100 is never scared off: bring its nerve to zero
+and it sits down right there and makes friends, then turns up at the village looking a little sheepish.
 
 This document is the game as built. Where it and the code disagree, the code is the truth and this needs fixing.
 Every tuned number lives in `src/data/balance.ts`; the full content lists (species, predators, levels, treats, combos,
@@ -119,8 +119,8 @@ defense works this way.
   (stubborn: nerve recovers unless pressure is kept up), Snow Leopard (leaps over a stretch), Polar Bear (ignores
   cold twists, huge).
 - Every 10th wave brings a big pack leader; wave 100 is the level's Big One (big nerve, its own gentle trick).
-- Predators that reach the village eat snacks from the pantry (size 1–3, leaders 5, Big One 20), then wander off
-  for a nap.
+- Predators that reach the village eat snacks from the pantry (size 1–3, leaders 5), then wander off for a nap.
+  The Big One reaching the village ends the run (its nerve bar is red).
 
 ## 5. A run
 
@@ -136,8 +136,9 @@ defense works this way.
 - **Big Friend:** once per run, a huge act (charged after wave 3).
 - **Pantry:** 20 snacks (+Workshop), +0.5 snack restocked per wave cleared. When it is empty the run ends warmly:
   "The big ones had a feast and wandered off for a nap." Never "Game Over"; nothing is lost.
-- **Wave 100** brings the Big One. Scaring it off clears the level: the run ends in a party, the Big One is
-  befriended, the next level and a new recruit unlock.
+- **Wave 100** brings the Big One. Bringing its nerve to zero clears the level: it is never scared off, it sits
+  down where it stands and makes friends (hearts, about 3 s), everyone else heads home, and the run ends in a party;
+  the next level and a new recruit unlock.
 - **Waves** last 20 s at 1× (spawns over the first 12 s). A run to wave 15 is ~5 min, to wave 100 ~35 min at 1×.
 
 ### Run summary

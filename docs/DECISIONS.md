@@ -86,6 +86,11 @@ Choices the build prompt left open, in order, with the reason. Newest last.
 - **D32 Workshop acorn prices ×5** (owner's request, 2026-11-27; `B.workshopPrice`), not recalibrated. Empty spots
   always show a dashed square; the run summary shares the scaring out by type; a tutorial card explains stampedes
   right after the first one.
+- **D33 The Big One makes friends, never runs off; teams can be swapped** (owner's reports, 2026-11-27). At zero
+  nerve the Big One stays on the field (predator state 3, `B.friendSeconds`) and befriends you; every other predator
+  heads home and the spawn queue empties, so a win never leaves wave-100 predators on the field. The team picker
+  no longer tops the team back up while you choose: tap a teammate off, tap someone else in; a run still needs a
+  full team of five (or everyone found so far).
 - **D25 Parallel calibration.** `npm run calibrate` (scripts/calibrate-par.mjs) tries 20 difficulty factors per level
   at once, each in its own process, and keeps the closest to the time target: about 10 minutes for 18 levels instead
   of an hour or more. The one-at-a-time bisection stays as `npm run calibrate:slow`.

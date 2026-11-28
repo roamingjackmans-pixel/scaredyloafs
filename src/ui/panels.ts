@@ -22,7 +22,7 @@ import { WORKSHOP } from '../data/workshop';
 import {
   adoptVisitor, buyTrack, canBuy, cancelQueued, features, friendLevel, isCleared, isUnlocked, leaderName, leaderOf, leaderSpecies, levelRec,
   researchAvailable, researchCost, researchMs, researchSlots, startResearch, teamSize, trackCost, trackEffect, trackLevel, trackMaxed, trackUnlocked,
-  unlockedSpecies, validTeam, xpForLevel,
+  fullTeam, pickedTeam, unlockedSpecies, validTeam, xpForLevel,
 } from '../core/meta';
 import { fmt, fmtMult, fmtTime } from '../core/num';
 import { defaultProfile, defaultSettings, type Profile } from '../core/profile';
@@ -457,12 +457,14 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
         : null;
       return h('div', null, head('Where to?', close), body, starRow, h('div', { style: 'position:sticky;bottom:-12px;background:var(--panel2);padding:8px 0' }, btn(`Choose the team for ${L.name}`, () => {
         step = 'team';
+        // start from a full team; taking someone off then leaves a gap to fill
+        p.team = validTeam(p);
         redraw();
       }, 'primary big wide')));
     }
     // team
-    const n = teamSize(p);
-    const team = validTeam(p);
+    const n = fullTeam(p);
+    const team = pickedTeam(p);
     const unlocked = unlockedSpecies(p);
     const grid = h('div', { class: 'grid2' });
     for (const sp of unlocked) {
@@ -472,12 +474,11 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
         h(
           'button',
           { class: `item btn ${on ? 'sel' : ''}`, type: 'button', style: 'justify-content:flex-start;text-align:left', on: { click: () => {
-            const t = validTeam(p);
-            if (t.includes(sp)) {
-              if (t.length > 1) p.team = t.filter((x) => x !== sp);
-            } else if (t.length < n) p.team = [...t, sp];
-            else app.layers.toast(`Your team holds ${n}. Take someone off first.`);
-            p.team = p.team.filter((x, i) => p.team.indexOf(x) === i);
+            // tap a teammate to take them off, then tap someone else to bring them in
+            const t = pickedTeam(p);
+            if (t.includes(sp)) p.team = t.filter((x) => x !== sp);
+            else if (t.length < n) p.team = [...t, sp];
+            else app.layers.toast(`Your team holds ${n}. Tap a teammate to take them off first.`);
             audio.play('tap');
             redraw();
           } } },
@@ -500,17 +501,19 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
       'div',
       null,
       head(`Team for ${LEVEL_BY_ID[picked]!.name}`, close),
-      h('p', { class: 'muted' }, `Choose ${n}. Calls bring a random critter from your team; each is led by a named critter whose quirk helps that whole species. Types: `, SCARE_TYPES.filter((t) => types.has(t)).map((t) => typeIcon(t, true))),
+      h('p', { class: 'muted' }, `Choose ${n} (${team.length} picked). To swap, tap a teammate to take them off, then tap who you'd like instead. Calls bring a random critter from your team; each is led by a named critter whose quirk helps that whole species. Types: `, SCARE_TYPES.filter((t) => types.has(t)).map((t) => typeIcon(t, true))),
       grid,
       friends,
       scout,
       h('div', { class: 'row', style: 'position:sticky;bottom:-12px;background:var(--panel2);padding:8px 0' }, btn(h('span', { class: 'row' }, icon('back'), 'Places'), () => {
         step = 'level';
         redraw();
-      }, 'big'), btn('Off we go!', () => {
-        close();
-        start(picked, star);
-      }, 'primary big grow')),
+      }, 'big'), team.length >= n
+        ? btn('Off we go!', () => {
+            close();
+            start(picked, star);
+          }, 'primary big grow')
+        : btn(`Pick ${n - team.length} more`, () => undefined, 'primary big grow', { disabled: true })),
     );
   });
 }
@@ -852,7 +855,7 @@ export function helpPanel(app: App): Close {
       h('p', null, 'Drop a critter on an ', h('b', null, 'identical one'), ' (same species, same level) on top of a stack and they merge into one stronger critter.'),
       h('p', null, 'Tap a stack to see how it works, reorder it (free), or pick someone up. Tap a critter, then tap where it goes. Stacks next to each other get a ', h('b', null, 'Together bonus'), '.'),
       h('p', null, 'Predators are never hurt. When their nerve runs out they vanish home in a puff that startles the ones right next to them, who can be scared off too: a ', h('b', null, 'stampede'), '!'),
-      h('p', null, 'Every 5 waves, pick a picnic treat. Wave 100 brings the level\'s Big One; scare it off and it becomes a friend. When the pantry runs out the run ends, and you keep everything you earned.'),
+      h('p', null, 'Every 5 waves, pick a picnic treat. Wave 100 brings the level\'s Big One; it is never scared off: bring its nerve to zero and it makes friends with you on the spot. When the pantry runs out the run ends, and you keep everything you earned.'),
       h('p', null, h('b', null, 'Playstyles. '), 'Five ways to play, each built on four kinds of critter: Sticky Trap (slow them down: raccoons, otters, piglets, lambs), Flurry (super-fast acts: hamsters, chipmunks, ferrets, cats), Bulwark (hard to get past: hedgehogs, capybaras, baby pandas, ducklings), Long Shadows (bunnies, owlets, red pandas, fennec foxes) and Cuddle Stampede (quokkas, puppies, lambs, ducklings). The more of a style\'s critters are on the field at once, the bigger its bonus.'),
       h('p', null, h('b', null, 'Collar charms. '), 'Runs find charms: the longer the run, the more you find, and the further you\'ve come, the better they are. Keep or sell them on the summary, then choose four for your team to wear at the Charm Chest, in the village. Every worn charm works for all your critters.'),
       h('p', { class: 'muted' }, 'Keys: Space pause · C call · I invite · B boosts · F Big Friend · U undo · W next wave · 1-5 speed · Tab stacks · Esc menu.'),

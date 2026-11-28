@@ -259,3 +259,31 @@ describe('the final boss', () => {
     expect(run.s.cleared).toBe(false);
   });
 });
+
+describe('winning a level', () => {
+  it('the Big One is never scared off: it makes friends where it stands, everyone else goes home, and the run is won', () => {
+    const run = Run.create(buildSetup(defaultProfile(0), { levelId: 'l1', star: 0, seed: 6 }));
+    const any = run as any;
+    run.s.wave = 100;
+    for (let i = 0; i < 6; i++) any.spawn({ at: 0, kind: 'badger', boss: 0, wave: 100 });
+    any.spawn({ at: 0, kind: 'badger', boss: 2, wave: 100, big: run.level.bigOne });
+    run.s.spawnQ.push({ at: run.s.t + 5, kind: 'badger', boss: 0, wave: 100 });
+    const big = run.s.preds.find((x) => x.boss === 2)!;
+    big.nerve = 0;
+    run.step(1 / 30);
+    expect(run.s.cleared).toBe(true);
+    expect(big.state).toBe(3);
+    const at = { x: big.x, y: big.y };
+    expect(run.s.preds.filter((x) => x.state === 0)).toHaveLength(0);
+    expect(run.s.spawnQ).toHaveLength(0);
+    // it sits with you a moment (not puffing away, not moving), then the level counts as cleared
+    for (let i = 0; i < 30; i++) run.step(1 / 30);
+    expect(run.s.over).toBe(false);
+    expect(big.state).toBe(3);
+    expect({ x: big.x, y: big.y }).toEqual(at);
+    for (let i = 0; i < 30 * B.friendSeconds; i++) run.step(1 / 30);
+    expect(run.s.over).toBe(true);
+    expect(big.state).toBe(3);
+    expect(run.s.bigOneWon).toBeFalsy();
+  });
+});

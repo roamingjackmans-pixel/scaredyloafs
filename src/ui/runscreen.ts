@@ -891,6 +891,7 @@ export class RunScreen implements Screen {
           break;
         case 'bigone':
           audio.play('cleared');
+          this.note(`${BIG_ONE_BY_ID[e.id as string]?.name ?? 'The Big One'} made friends with you!`, 'combo', 3);
           break;
         case 'bamboo':
           this.note('The bamboo grew: the path has changed.');

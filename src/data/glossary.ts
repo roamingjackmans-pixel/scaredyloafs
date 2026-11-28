@@ -28,7 +28,7 @@ export const GLOSSARY = {
     text: "Having 2, 3 or all 4 of a playstyle's critters on the board turns on that style's bonus. The number shows how many are out.",
   },
   effect: { name: 'For a little while', text: 'A short-lived help from a Big Friend or a treat. The number is the seconds left.' },
-  bossNerve: { name: "Big One's nerve", text: 'How brave the Big One still is. Bring it to zero and it puffs off home, and comes back later as a friend. If it reaches the village, the run ends.' },
+  bossNerve: { name: "Big One's nerve", text: 'How brave the Big One still is. It never runs off: bring it to zero and it sits down and makes friends with you right there, then moves into the village. If it reaches the village first, the run ends.' },
   // ---- the bottom bar
   call: {
     name: 'Call',
