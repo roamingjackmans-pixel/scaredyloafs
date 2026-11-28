@@ -54,7 +54,9 @@ defense works this way.
   trees, rocks, tall grass, beehives, lanterns, ice, bamboo gates.
 - Routes are found from every spawn to every village along path tiles; forks give several routes and predators take
   them in turn. Some twists switch routes during a run (bamboo that grows).
-- **Light** per level: a sun direction (shadows fall the other way) or lanterns (night). Shadows are drawn as the
+- **Light** per level: a sun direction (shadows fall the other way) or lanterns (night). Before a run on a sunny
+  level the player picks the time of day (`src/data/daytime.ts`: eight directions plus the level's usual light, same
+  shadow length), remembered per level. Shadows are drawn as the
   stack's own silhouette, stretched along the light.
 
 ## 3. Critters and stacks

@@ -101,6 +101,12 @@ Choices the build prompt left open, in order, with the reason. Newest last.
   The Bigger Picnic Rug is back (pebbles, up to +3): a team is five up to the team size, the player's choice; the
   balance bots keep five so it never shifts pacing. The stack panel lists what the stack gets and which perks add
   up: middle tricks add up, the top, base and each leader's quirk count once per stack.
+- **D35 Pick the time of day** (owner's request, 2026-11-27). The team step before a run has a Time of day row on
+  sunny levels: the level's usual light or one of eight times (Dawn, Morning, Noon, Afternoon, Sunset, Late evening,
+  Midnight sun, Before dawn), each an arrow for the way shadows fall (in the valley the sun goes all the way round).
+  Only the direction changes, never the length. Stored per level in `Profile.sunPick` (v6) and passed as
+  `RunSetup.sun`; lantern levels and night tiers keep lantern light. Bots and FlashGames use each level's usual light,
+  so pacing and daily runs are unchanged (not recalibrated, by the owner's choice).
 - **D25 Parallel calibration.** `npm run calibrate` (scripts/calibrate-par.mjs) tries 20 difficulty factors per level
   at once, each in its own process, and keeps the closest to the time target: about 10 minutes for 18 levels instead
   of an hour or more. The one-at-a-time bisection stays as `npm run calibrate:slow`.

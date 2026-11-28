@@ -454,3 +454,18 @@ test('with a Bigger Picnic Rug the team can be five up to the new size', async (
   await expect(page.getByRole('button', { name: 'Pick 1 more' })).toBeDisabled();
 });
 
+test('the time of day can be picked before a run, and it decides which way shadows fall', async ({ page }) => {
+  await startFirstRun(page);
+  await page.evaluate(() => {
+    // (from the village, with no run in progress)
+    const sl = (window as unknown as { __sl: SL }).__sl;
+    sl.app.profile.run = null;
+    sl.nav.levels!();
+  });
+  await page.getByRole('button', { name: /Choose the team for/ }).click();
+  await page.getByRole('button', { name: /^Noon: shadows fall/ }).click();
+  await expect(page.getByRole('button', { name: /^Noon: shadows fall/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Off we go!' }).click();
+  await expect.poll(() => page.evaluate(() => ((window as unknown as { __sl: SL }).__sl.run() as unknown as { s: { setup: { sun?: number } } } | null)?.s.setup.sun)).toBe(270);
+});
+

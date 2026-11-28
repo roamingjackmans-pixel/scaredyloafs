@@ -15,6 +15,7 @@ import { PREDATORS } from '../data/predators';
 import { RESEARCH, RESEARCH_BY_ID } from '../data/research';
 import { COLORINGS, SPECIES, SPECIES_BY_ID } from '../data/species';
 import { SCENES } from '../data/story';
+import { arrowFor, DAY_TIMES } from '../data/daytime';
 import { TREATS } from '../data/treats';
 import type { WorkshopTrack } from '../data/types';
 import { SCARE_TYPES } from '../data/types';
@@ -536,12 +537,32 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
     const best = levelRec(p, picked).best[star] ?? 0;
     const scout = f.has('scouting') && best >= 10 ? h('div', { class: 'setting' }, h('label', null, `Scouting: start at wave ${Math.max(1, Math.floor(best * B.scoutFrac))}`), toggle(p.auto.scouting, (v) => (p.auto.scouting = v), 'Scouting')) : null;
     const types = new Set(team.map((sp) => SPECIES_BY_ID[sp]!.top.type));
+    // the time of day: which way shadows fall this run (sunny levels; lantern light and night tiers decide for you)
+    const L = LEVEL_BY_ID[picked]!;
+    const night = !!L.light.lanterns || L.twists.some((t) => t.kind === 'night') || (star > 0 && L.stars[star - 1]!.twists.some((t) => t.kind === 'night'));
+    const pick = p.sunPick[picked] ?? 'usual';
+    const timeBtn = (id: string, label: string, arrow: string): HTMLButtonElement => btn(h('span', { class: 'stack' }, h('span', { style: 'font-size:1.25rem;line-height:1' }, arrow), h('small', null, label)), () => {
+      if (id === 'usual') delete p.sunPick[picked];
+      else p.sunPick[picked] = id;
+      audio.play('tap');
+      redraw();
+    }, pick === id ? 'primary' : '', { style: 'min-height:52px;padding:4px 6px', 'aria-pressed': String(pick === id), 'aria-label': `${label}: shadows fall ${arrow}` });
+    const daytime = night
+      ? h('div', null, h('h3', null, 'Time of day'), h('p', { class: 'muted' }, 'Night here: shadows fall away from the lanterns.'))
+      : h(
+          'div',
+          null,
+          h('h3', null, 'Time of day'),
+          h('p', { class: 'muted', style: 'margin-top:0' }, 'Pick when to play: the arrow is the way shadows fall. Spooky stacks scare through their shadows, so throw them across the path.'),
+          h('div', { class: 'daytimes' }, timeBtn('usual', 'Usual', arrowFor(L.light.sun ?? 90)), DAY_TIMES.map((d) => timeBtn(d.id, d.name, d.arrow))),
+        );
     return h(
       'div',
       null,
       head(`Team for ${LEVEL_BY_ID[picked]!.name}`, close),
       h('p', { class: 'muted' }, `${n > least ? `Choose ${least} to ${n}` : `Choose ${n}`} (${team.length} picked). To swap, tap a teammate to take them off, then tap who you'd like instead.${n > least ? ' More species means more perks to mix in a stack, but calls are less predictable.' : ''} Scare is worked out for this level with your upgrades and charms: a critter alone, and a stack of three of it (so its middle and base count too); /s is against one predator. Calls bring a random critter from your team; each is led by a named critter whose quirk helps that whole species. Types: `, SCARE_TYPES.filter((t) => types.has(t)).map((t) => typeIcon(t, true))),
       grid,
+      daytime,
       friends,
       scout,
       h('div', { class: 'row', style: 'position:sticky;bottom:-12px;background:var(--panel2);padding:8px 0' }, btn(h('span', { class: 'row' }, icon('back'), 'Places'), () => {

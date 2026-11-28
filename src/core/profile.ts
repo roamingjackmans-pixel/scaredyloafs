@@ -7,7 +7,7 @@ import type { RunState } from './run';
 import type { Charm } from './charms';
 import { defaultPicnic, type PicnicState } from './picnic';
 
-export const PROFILE_VERSION = 5;
+export const PROFILE_VERSION = 6;
 
 export interface Settings {
   music: number;
@@ -105,6 +105,8 @@ export interface Profile {
   journal: { combos: string[]; observed: Record<string, string[]>; preds: string[]; scenes: string[]; critters: string[] };
   team: string[];
   lastLevel: string;
+  /** the time of day picked on each level (DAY_TIMES id; missing: the level's usual light) */
+  sunPick: Record<string, string>;
   lastStar: number;
   decor: { owned: Record<string, number>; placed: { uid: number; id: string; x: number; y: number }[]; uid: number };
   garden: { plots: { stage: number; kind: number }[]; harvests: number };
@@ -180,6 +182,7 @@ export function defaultProfile(now = Date.now()): Profile {
     journal: { combos: [], observed: {}, preds: [], scenes: [], critters: SPECIES.filter((s) => s.unlock === 'start').map((s) => s.id) },
     team: SPECIES.filter((s) => s.unlock === 'start').map((s) => s.id),
     lastLevel: 'l1',
+    sunPick: {},
     lastStar: 0,
     decor: { owned: { daisies: 2, bench: 1 }, placed: [], uid: 1 },
     garden: { plots: [{ stage: 0, kind: 0 }, { stage: 0, kind: 1 }, { stage: 0, kind: 2 }], harvests: 0 },

@@ -343,3 +343,22 @@ describe('team picker scare', () => {
   });
 });
 
+describe('time of day', () => {
+  it('the picked time sets which way shadows fall; no pick keeps the level own light', () => {
+    const p = defaultProfile(0);
+    const plain = Run.create(buildSetup(p, { levelId: 'l1', star: 0, seed: 1 }));
+    expect(plain.s.setup.sun).toBeUndefined();
+    p.sunPick.l1 = 'noon';
+    const setup = buildSetup(p, { levelId: 'l1', star: 0, seed: 1 });
+    expect(setup.sun).toBe(270);
+    const run = Run.create(setup);
+    run.s.invites = 5;
+    const spot = run.map.spots.findIndex((sp) => sp.terrain === 'grass');
+    expect(run.invite('bunny', spot)).toBe(true);
+    const sh = run.shadowOf(spot)!;
+    // noon: shadows fall straight up
+    expect(sh.dx).toBeCloseTo(0);
+    expect(sh.dy).toBeCloseTo(-1);
+  });
+});
+

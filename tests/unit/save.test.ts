@@ -1,6 +1,6 @@
 // Saves are never lost: round trips, corrupt copies kept aside, backups, export and import.
 import { describe, expect, it } from 'vitest';
-import { defaultProfile } from '../../src/core/profile';
+import { defaultProfile, PROFILE_VERSION } from '../../src/core/profile';
 import { SaveSystem, type Store, migrate } from '../../src/core/save';
 
 function memStore(): Store & { map: Map<string, string> } {
@@ -72,7 +72,7 @@ describe('saves', () => {
     old.v = 1;
     delete old.charms;
     const m = migrate(old);
-    expect(m.v).toBe(5);
+    expect(m.v).toBe(PROFILE_VERSION);
     expect(m.charms.chest).toEqual([]);
     const kept = JSON.parse(JSON.stringify(defaultProfile(0))) as Record<string, any>;
     kept.v = 1;
@@ -88,7 +88,7 @@ describe('saves', () => {
     old.charms.chest = [1, 2, 3, 4, 5, 6].map((id) => ({ id, rank: 2, shape: 'bell', style: 'thrift', name: 'c', perks: [{ p: 't-start', v: 10 }], level: 'l1', look: 0 }));
     old.charms.worn = { bunny: [1, 2], hamster: [3, 2], otter: [4, 5, 6], fox: [99] };
     const m = migrate(old);
-    expect(m.v).toBe(5);
+    expect(m.v).toBe(PROFILE_VERSION);
     expect(m.charms.worn).toEqual([1, 2, 3, 4]);
     expect(m.pebbles).toBe(50);
     expect(m.workshop['w-collars']).toBeUndefined();
@@ -100,8 +100,17 @@ describe('saves', () => {
     old.pebbles = 1;
     old.workshop['w-team'] = 2;
     const m = migrate(old);
-    expect(m.v).toBe(5);
+    expect(m.v).toBe(PROFILE_VERSION);
     expect(m.pebbles).toBe(106);
     expect(m.workshop['w-team']).toBeUndefined();
+  });
+
+  it('v5 saves gain an empty time-of-day record (every level keeps its usual light)', () => {
+    const old = JSON.parse(JSON.stringify(defaultProfile(0))) as Record<string, any>;
+    old.v = 5;
+    delete old.sunPick;
+    const m = migrate(old);
+    expect(m.v).toBe(6);
+    expect(m.sunPick).toEqual({});
   });
 });

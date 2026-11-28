@@ -116,6 +116,8 @@ export function migrate(data: Partial<Profile>): Profile {
     delete merged.workshop['w-team'];
     merged.v = 5;
   }
+  // v6: sunPick (the time of day picked on each level; empty: every level keeps its usual light)
+  if ((merged.v ?? 1) < 6) merged.v = 6;
   merged.v = PROFILE_VERSION;
   return merged;
 }

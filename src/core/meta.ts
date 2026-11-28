@@ -1,5 +1,6 @@
 // Progress between runs: workshop, research, unlocks, leaders, friendships, visitors, records, rewards. Pure rules on
 // the Profile (no DOM). Every run pays; nothing is lost; nothing decays.
+import { DAY_TIME_BY_ID } from '../data/daytime';
 import { B, levelOffset } from '../data/balance';
 import { BIG_ONE_BY_ID } from '../data/bigones';
 import { COMBO_BY_ID } from '../data/combos';
@@ -336,6 +337,7 @@ export function buildSetup(p: Profile, o: StartOptions): RunSetup {
     discovered: [...p.journal.combos],
     treatPool: treatPool(p),
     best: levelRec(p, o.levelId).best[o.star] ?? 0,
+    sun: DAY_TIME_BY_ID[p.sunPick?.[o.levelId] ?? '']?.sun,
     options: {
       autoCall: f.has('autoCall') && (a.autoCall || easy),
       autoCallReserve: a.reserve,

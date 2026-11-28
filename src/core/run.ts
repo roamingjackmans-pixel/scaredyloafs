@@ -113,6 +113,8 @@ export interface RunSetup {
   flash?: string[];
   /** best wave on this level and tier, for the flag */
   best: number;
+  /** the time of day the player picked: the direction shadows fall, in degrees (sunny levels; none: the level's own) */
+  sun?: number;
 }
 
 export interface RunEvent {
@@ -1671,7 +1673,7 @@ export class Run {
           dir = { dx: dx / n, dy: dy / n, len: (light.length ?? 1) * (1.25 - (0.45 * bd) / B.lanternReach) };
         }
       } else {
-        const a = ((light.sun ?? 90) * Math.PI) / 180;
+        const a = ((this.s.setup.sun ?? light.sun ?? 90) * Math.PI) / 180;
         dir = { dx: Math.cos(a), dy: Math.sin(a), len: light.length ?? 1 };
       }
       this.shadowDir.set(spot, dir);

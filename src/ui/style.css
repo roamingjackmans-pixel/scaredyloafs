@@ -422,6 +422,15 @@ p {
   height: auto;
   font-size: .9rem;
 }
+.daytimes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 6px;
+}
+.daytimes .btn small {
+  font-size: .68rem;
+  line-height: 1.1;
+}
 .team-card .tscare {
   display: flex;
   flex-wrap: wrap;
