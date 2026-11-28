@@ -9,7 +9,7 @@ import { LEVEL_BY_ID, levelIndex } from '../data/levels';
 import { PREDATOR_BY_ID } from '../data/predators';
 import { SPECIES_BY_ID } from '../data/species';
 import { TREATS, TREAT_BY_ID } from '../data/treats';
-import type { LevelDef, Mod, Rule, RunStat, ScareType, TwistKind } from '../data/types';
+import type { LevelDef, Mod, Rule, RunStat, ScareType, Terrain, TwistKind } from '../data/types';
 import { SCARE_TYPES } from '../data/types';
 import { STYLES } from '../data/styles';
 import { parseMap, routePos, type MapInfo } from './map';
@@ -355,6 +355,13 @@ export class Run {
 
   heightCapBase(): number {
     return B.heightCap;
+  }
+
+  /** the stats a stack of these critters would have on its own spot (no neighbours), with this run's upgrades,
+   * charms and leaders: the team picker uses it to compare critters */
+  previewStack(members: Critter[], terrain: Terrain = 'grass'): StackStats {
+    this.ensureStats();
+    return computeBoard([{ spot: 0, terrain, neighbours: [], members }], this.env).stats.get(0)!;
   }
 
   /** the board as the stats code sees it */

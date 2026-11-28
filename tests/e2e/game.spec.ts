@@ -413,6 +413,9 @@ test('the team picker lets you swap a teammate for someone else', async ({ page 
   const on = page.locator('.grid2 .item.sel');
   const off = page.locator('.grid2 .item:not(.sel)');
   await expect(on).toHaveCount(5);
+  // every critter shows its scare, stats and jobs
+  await expect(on.first().locator('.tscare')).toContainText(/Scare .* alone.*Stack of 3/);
+  await expect(on.first()).toContainText('Middle');
   const gone = (await on.first().locator('div[style*="font-weight"]').textContent())!;
   const comer = (await off.first().locator('div[style*="font-weight"]').textContent())!;
   // take one off: the gap stays, and the run can't start a member short

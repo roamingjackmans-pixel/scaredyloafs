@@ -422,6 +422,18 @@ p {
   height: auto;
   font-size: .9rem;
 }
+.team-card .tscare {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: .8rem;
+  margin: 5px 0 0;
+  font-weight: 600;
+}
+.team-card .tscare b {
+  font-weight: 800;
+  color: var(--honey);
+}
 .team-card .tjob {
   font-size: .76rem;
   line-height: 1.3;

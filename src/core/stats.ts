@@ -147,6 +147,16 @@ export interface BoardStack {
   members: Critter[];
 }
 
+/** the scare a stack puts on one predator each second (its act's strength and pace by type; Spooky while in its
+ * shadow; Loud hits everyone in reach, so it's worth more in a crowd) */
+export function scarePerSec(st: StackStats): number {
+  const sc = B.scare;
+  const t = st.type;
+  if (t === 'spooky') return st.power * sc.spooky.perSec * st.rate;
+  const d = sc[t];
+  return (st.power * d.power * st.focus * st.rate) / d.every;
+}
+
 export function topOf(members: Critter[]): Critter {
   return members[members.length - 1]!;
 }

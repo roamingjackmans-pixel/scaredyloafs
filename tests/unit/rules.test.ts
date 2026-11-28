@@ -5,7 +5,7 @@ import { buildSetup, finishRun, startResearch, teamSize, tickResearch, validTeam
 import { fmt } from '../../src/core/num';
 import { defaultProfile } from '../../src/core/profile';
 import { Run } from '../../src/core/run';
-import { activeCombos, computeBoard } from '../../src/core/stats';
+import { activeCombos, computeBoard, scarePerSec } from '../../src/core/stats';
 
 function freshRun(seed = 7, level = 'l1') {
   const p = defaultProfile(0);
@@ -327,6 +327,19 @@ describe('team size', () => {
     p.team = all.slice(0, 9);
     expect(validTeam(p)).toEqual(all.slice(0, 7));
     expect(buildSetup(p, { levelId: 'l1', star: 0, seed: 1 }).team).toHaveLength(7);
+  });
+});
+
+describe('team picker scare', () => {
+  it('a stack preview matches the real stats, and a stack of three outscares one alone', () => {
+    const p = defaultProfile(0);
+    const run = Run.create(buildSetup(p, { levelId: 'l1', star: 0, seed: 1 }));
+    const alone = run.previewStack([{ uid: 1, sp: 'raccoon', lv: 1 }]);
+    const three = run.previewStack([1, 2, 3].map((uid) => ({ uid, sp: 'raccoon', lv: 1 })));
+    expect(alone.type).toBe('pesky');
+    expect(three.power).toBeGreaterThan(alone.power * 2);
+    expect(three.targets).toBeGreaterThan(alone.targets);
+    expect(scarePerSec(alone)).toBeCloseTo((alone.power * B.scare.pesky.power * alone.focus * alone.rate) / B.scare.pesky.every);
   });
 });
 

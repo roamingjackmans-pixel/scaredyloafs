@@ -20,11 +20,13 @@ import type { WorkshopTrack } from '../data/types';
 import { SCARE_TYPES } from '../data/types';
 import { WORKSHOP } from '../data/workshop';
 import {
-  adoptVisitor, buyTrack, canBuy, cancelQueued, features, friendLevel, isCleared, isUnlocked, leaderName, leaderOf, leaderSpecies, levelRec,
+  adoptVisitor, buildSetup, buyTrack, canBuy, cancelQueued, features, friendLevel, isCleared, isUnlocked, leaderName, leaderOf, leaderSpecies, levelRec,
   researchAvailable, researchCost, researchMs, researchSlots, startResearch, teamSize, trackCost, trackEffect, trackLevel, trackMaxed, trackUnlocked,
   mightFor, minTeam, pickedTeam, unlockedSpecies, validTeam, xpForLevel,
 } from '../core/meta';
 import { fmt, fmtMult, fmtTime } from '../core/num';
+import { Run } from '../core/run';
+import { scarePerSec } from '../core/stats';
 import { defaultProfile, defaultSettings, type Profile } from '../core/profile';
 import { unwrap, wrap } from '../core/save';
 import { critterPortrait } from '../render/sprites/critters';
@@ -476,6 +478,10 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
     const unlocked = unlockedSpecies(p);
     const grid = h('div', { class: 'grid2 team-grid' });
     const mights = mightFor(p);
+    // every critter's scare on this level with today's upgrades, charms and leaders (a run that is never played)
+    const setup = buildSetup(p, { levelId: picked, star, seed: 1 });
+    setup.team = unlocked.map((sp) => ({ sp, leader: leaderOf(p, sp) }));
+    const preview = Run.create(setup);
     for (const sp of unlocked) {
       const s = SPECIES_BY_ID[sp]!;
       const on = team.includes(sp);
@@ -485,6 +491,8 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
       const sc = B.scare;
       const reach = t === 'spooky' ? `Scares through its ${s.top.shadow} shadow` : `Reach ${sc[t].reach} · acts every ${sc[t].every} s${t === 'loud' ? ' · hits all in reach' : ''}`;
       const job = (label: string, j: { name: string; text: string }): HTMLElement => h('div', { class: 'tjob' }, h('b', null, `${label} `), `${j.name}: ${j.text}`);
+      const alone = preview.previewStack([{ uid: 1, sp, lv: 1 }]);
+      const three = preview.previewStack([1, 2, 3].map((uid) => ({ uid, sp, lv: 1 })));
       grid.appendChild(
         h(
           'button',
@@ -504,7 +512,13 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
             h('div', { class: 'grow' }, h('div', { style: 'font-weight:800' }, s.name, ' ', typeTag(t)), h('div', { class: 'muted', style: 'font-size:.75rem' }, `Might ${fmtMult(s.might * (mights[sp] ?? 1))} · led by ${leaderName(lead)}, Lv ${p.critters[lead]?.level ?? 1}`)),
             h('span', { class: `tag ${on ? 'mult' : ''}`, style: 'font-size:.72rem' }, on ? '✓ On the team' : 'Tap to add'),
           ),
-          h('div', { class: 'muted', style: 'font-size:.75rem;margin:4px 0 2px' }, reach),
+          h(
+            'div',
+            { class: 'tscare' },
+            h('span', null, h('b', null, 'Scare '), `${fmt(alone.power)} alone`, h('span', { class: 'muted' }, ` (${fmt(scarePerSec(alone))}/s)`)),
+            h('span', null, h('b', null, 'Stack of 3 '), fmt(three.power), h('span', { class: 'muted' }, ` (${fmt(scarePerSec(three))}/s${t !== 'loud' && t !== 'spooky' && three.targets > 1 ? `, hits ${Math.round(three.targets)} at once` : ''})`)),
+          ),
+          h('div', { class: 'muted', style: 'font-size:.75rem;margin:2px 0 2px' }, reach),
           job('Top', s.top),
           job('Middle', s.middle),
           job('Base', s.base),
@@ -526,7 +540,7 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
       'div',
       null,
       head(`Team for ${LEVEL_BY_ID[picked]!.name}`, close),
-      h('p', { class: 'muted' }, `${n > least ? `Choose ${least} to ${n}` : `Choose ${n}`} (${team.length} picked). To swap, tap a teammate to take them off, then tap who you'd like instead.${n > least ? ' More species means more perks to mix in a stack, but calls are less predictable.' : ''} Calls bring a random critter from your team; each is led by a named critter whose quirk helps that whole species. Types: `, SCARE_TYPES.filter((t) => types.has(t)).map((t) => typeIcon(t, true))),
+      h('p', { class: 'muted' }, `${n > least ? `Choose ${least} to ${n}` : `Choose ${n}`} (${team.length} picked). To swap, tap a teammate to take them off, then tap who you'd like instead.${n > least ? ' More species means more perks to mix in a stack, but calls are less predictable.' : ''} Scare is worked out for this level with your upgrades and charms: a critter alone, and a stack of three of it (so its middle and base count too); /s is against one predator. Calls bring a random critter from your team; each is led by a named critter whose quirk helps that whole species. Types: `, SCARE_TYPES.filter((t) => types.has(t)).map((t) => typeIcon(t, true))),
       grid,
       friends,
       scout,
