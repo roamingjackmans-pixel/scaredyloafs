@@ -518,3 +518,20 @@ test('a Big One home goes out once; put away, it stays away after later runs', a
   expect(await placedBurrows()).toBe(0);
 });
 
+test('a playstyle tag lists its critters and their types, ticking the ones on the board', async ({ page }) => {
+  await startFirstRun(page);
+  await page.evaluate(() => {
+    const r = (window as unknown as { __sl: SL }).__sl.run()! as unknown as { s: { invites: number; stacks: ({ spot: number } | null)[] }; map: { spots: unknown[] }; invite(sp: string, spot: number): boolean };
+    r.s.invites = 5;
+    const free = r.map.spots.map((_, i) => i).filter((i) => !r.s.stacks.some((st) => st && st.spot === i));
+    r.invite('quokka', free[0]!);
+    r.invite('puppy', free[3]!);
+  });
+  const tag = page.getByText('Cuddle Stampede 2/4');
+  await tag.click();
+  const bubble = page.locator('.tip-bubble');
+  await expect(bubble).toContainText('Quokka (Aww) ✓');
+  await expect(bubble).toContainText('Puppy (Loud) ✓');
+  await expect(bubble).toContainText('Lamb (Aww)');
+});
+

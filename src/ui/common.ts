@@ -5,7 +5,18 @@ import { SPECIES_BY_ID } from '../data/species';
 import type { ScareType } from '../data/types';
 import { critterPortrait } from '../render/sprites/critters';
 import { bigOnePortrait, predatorPortrait } from '../render/sprites/predators';
-import { h, typeIcon } from './dom';
+import type { StyleDef } from '../data/styles';
+import { h, TYPE_NAME, typeIcon } from './dom';
+
+/** a playstyle's four critters with their scare types, ticking the ones in `have` ("Raccoon (Pesky) ✓, Otter (Pesky)...") */
+export function styleCritters(st: StyleDef, have?: Set<string>): string {
+  return st.species
+    .map((sp) => {
+      const d = SPECIES_BY_ID[sp];
+      return d ? `${d.name} (${TYPE_NAME[d.top.type]})${have?.has(sp) ? ' ✓' : ''}` : sp;
+    })
+    .join(', ');
+}
 
 /** a fresh canvas element showing a cached sprite (DOM nodes can't be shared) */
 export function pic(src: HTMLCanvasElement, cls = ''): HTMLCanvasElement {

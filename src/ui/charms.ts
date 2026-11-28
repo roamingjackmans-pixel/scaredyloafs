@@ -14,7 +14,7 @@ import { charmMatches, charmScore, perkStyle, perkText, sellPrice, type Charm } 
 import { charmSlots, isWorn, keepCharm, sellCharm, takeOffCharm, validTeam, wearCharm } from '../core/meta';
 import { fmt } from '../core/num';
 import { charmCanvas } from '../render/sprites/charms';
-import { critterPic, pic } from './common';
+import { critterPic, pic, styleCritters } from './common';
 import { btn, clear, h, icon, put } from './dom';
 import { tip } from './tips';
 
@@ -194,7 +194,7 @@ export function charmsPanel(app: App, onChange: () => void): () => void {
     setKids(body,
       h('div', { class: 'panel-head' }, h('h2', null, 'Charm Chest'), tip(h('span', { class: 'chip' }, `${p.charms.chest.length} / ${CHEST_SIZE}`), 'chest'), btn(icon('close'), () => close(), 'ghost', { 'aria-label': 'Close' })),
       h('p', { class: 'muted' }, `Your team wears ${charmSlots()} collar charms at once, and every one works for all your critters.`),
-      styles.length ? h('div', { class: 'row', style: 'margin-bottom:8px' }, styles.map(({ s, n }) => tip(h('span', { class: 'tag', style: `border:2px solid ${s.color}` }, `${s.name} ${n}/4`), 'style', s.tiers.filter((x) => x.n <= n).map((x) => x.text).join(' ') || `${s.name} needs 2 of its critters on the board.`))) : null,
+      styles.length ? h('div', { class: 'row', style: 'margin-bottom:8px' }, styles.map(({ s, n }) => tip(h('span', { class: 'tag', style: `border:2px solid ${s.color}` }, `${s.name} ${n}/4`), 'style', `${s.tiers.filter((x) => x.n <= n).map((x) => x.text).join(' ') || `${s.name} needs 2 of its critters on the board.`} Its critters (✓ on your team): ${styleCritters(s, new Set(team))}.`))) : null,
       h('h3', null, 'Worn'),
       h('div', { class: 'list' }, slots),
       btn(`Open the chest (${p.charms.chest.length})`, () => chestPanel(app, { onChange: () => {

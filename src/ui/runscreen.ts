@@ -18,7 +18,7 @@ import { Run, type TargetMode } from '../core/run';
 import { topOf } from '../core/stats';
 import { FieldRenderer, type FieldView } from '../render/field';
 import { bigOnePortrait } from '../render/sprites/predators';
-import { critterPic, pic, typeTag } from './common';
+import { critterPic, pic, styleCritters, typeTag } from './common';
 import { btn, clear, h, haptic, icon, put, TYPE_NAME, typeIcon } from './dom';
 import { nav } from './nav';
 import { playScene } from './story';
@@ -311,9 +311,11 @@ export class RunScreen implements Screen {
       if (fx.rally > 0) this.top.mods.appendChild(fxTag(`Cheered on ${Math.ceil(fx.rally)}s`));
       if (fx.reveal > 0) this.top.mods.appendChild(fxTag(`Revealed ${Math.ceil(fx.reveal)}s`));
       if (fx.aurora > 0) this.top.mods.appendChild(fxTag(`Moonlight ${Math.ceil(fx.aurora)}s`));
+      const out = new Set<string>();
+      for (const stk of s.stacks) if (stk) for (const c of stk.members) out.add(c.sp);
       for (const t of run.styleTiers) {
         const st = STYLE_BY_ID[t.style as StyleId];
-        this.top.mods.appendChild(tip(h('span', { class: 'tag', style: `border:2px solid ${st.color};pointer-events:auto` }, `${st.name} ${t.n}/4`), 'style', `${st.name}: ${st.tiers.filter((x) => x.n <= t.n).map((x) => x.text).join(' ')}`));
+        this.top.mods.appendChild(tip(h('span', { class: 'tag', style: `border:2px solid ${st.color};pointer-events:auto` }, `${st.name} ${t.n}/4`), 'style', `${st.name}: ${st.tiers.filter((x) => x.n <= t.n).map((x) => x.text).join(' ')} Its critters (✓ on the board): ${styleCritters(st, out)}.`));
       }
       if (s.setup.flash?.length) for (const m of s.setup.flash) if (FLASH_NAMES[m]) this.top.mods.appendChild(h('span', { class: 'tag' }, FLASH_NAMES[m]!));
     }
