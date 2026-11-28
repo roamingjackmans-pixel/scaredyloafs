@@ -431,6 +431,45 @@ p {
   font-size: .68rem;
   line-height: 1.1;
 }
+.pcombos {
+  margin-top: 10px;
+}
+.pcombos summary {
+  padding: 12px 0;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+.pcombos summary::-webkit-details-marker {
+  display: none;
+}
+.pcombos summary::before {
+  content: '▸ ';
+}
+.pcombos[open] summary::before {
+  content: '▾ ';
+}
+.pcombos .item {
+  min-height: 0;
+  padding: 6px 10px;
+}
+.pcombos .item h4 {
+  margin: 0;
+}
+.pcombos .item .grow p {
+  margin: 1px 0 0;
+}
+.phand-base {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  white-space: nowrap;
+}
+.phand-base small {
+  font-size: .7rem;
+  color: var(--muted);
+}
 .team-card .tscare {
   display: flex;
   flex-wrap: wrap;

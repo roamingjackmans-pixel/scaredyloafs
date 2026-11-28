@@ -299,6 +299,16 @@ test('Picnic Plates in the Pantry: play a game with a ticket and collect acorns'
   await tapLot(page, 9, 7);
   await expect(page.getByRole('heading', { name: 'Picnic Plates' })).toBeVisible();
   await page.getByRole('button', { name: 'Play (uses a ticket)' }).click();
+  // the combos list is there mid-game, closed to start with, and stays open while cards are tapped
+  const combos = page.locator('details.pcombos');
+  await expect(combos).toBeVisible();
+  await expect(combos).not.toHaveAttribute('open', '');
+  await combos.locator('summary').click();
+  await expect(combos.getByText('Picnic Run')).toBeVisible();
+  await expect(combos.getByText('100 × 8')).toBeVisible();
+  await page.locator('.pcard').nth(0).click();
+  await expect(page.locator('details.pcombos')).toHaveAttribute('open', '');
+  await page.locator('.pcard').nth(0).click();
   for (let plate = 0; plate < 4; plate++) {
     const cards = page.locator('.pcard');
     await cards.nth(0).click();

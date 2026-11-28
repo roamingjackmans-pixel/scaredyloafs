@@ -60,6 +60,24 @@ export function picnicPanel(app: App, onChange: () => void): () => void {
   let close: () => void = () => {};
   let picked = new Set<number>();
   let last: string | null = null;
+  // the combos list: closed whenever the Pantry opens, then left as the player sets it while cards are tapped
+  let combosOpen = false;
+  const combosList = (): HTMLElement => {
+    const d = h(
+      'details',
+      { class: 'pcombos' },
+      h('summary', null, 'Combos (best first)'),
+      h('p', { class: 'muted', style: 'margin:6px 0 4px;font-size:.85rem' }, 'A plate scores its best combo: (chips + the numbers on its scoring cards) × mult.'),
+      h(
+        'div',
+        { class: 'list' },
+        COMBOS.map((c) => h('div', { class: 'item', style: 'min-height:40px' }, h('div', { class: 'grow' }, h('h4', null, c.name), h('p', null, c.text)), h('div', { class: 'phand-base' }, h('b', null, `${c.chips} × ${c.mult}`), h('small', null, 'chips × mult')))),
+      ),
+    ) as HTMLDetailsElement;
+    d.open = combosOpen;
+    d.addEventListener('toggle', () => (combosOpen = d.open));
+    return d;
+  };
 
   const draw = (): void => {
     const p = app.profile;
@@ -78,7 +96,7 @@ export function picnicPanel(app: App, onChange: () => void): () => void {
         h('p', { class: 'muted' }, `Every finished run earns a ticket (you can save up ${PICNIC.ticketsMax}). Baskets pay acorns, and the better ones can hold a collar charm.`),
         h('div', { class: 'list' }, PICNIC.tiers.slice(1).map((t) => h('div', { class: 'item', style: 'min-height:44px' }, h('div', { class: 'grow' }, h('h4', null, t.name), h('p', null, `${fmt(t.score)}+ points · ${Math.round(t.share * 100)}% of a 30-wave run's acorns${t.charm ? ` · ${Math.round(t.charm * 100)}% chance of a charm` : ''}`))))),
         p.picnic.best ? h('p', { class: 'muted' }, `Your best: ${fmt(p.picnic.best)} points over ${p.picnic.played} game${p.picnic.played === 1 ? '' : 's'}.`) : null,
-        h('details', null, h('summary', null, 'Combos'), h('div', { class: 'list', style: 'margin-top:6px' }, COMBOS.map((c) => h('div', { class: 'item', style: 'min-height:40px' }, h('div', { class: 'grow' }, h('h4', null, `${c.name}: ${c.chips} chips × ${c.mult}`), h('p', null, c.text)))))),
+        combosList(),
         btn(p.picnic.tickets > 0 ? 'Play (uses a ticket)' : 'Finish a run to earn a ticket', () => {
           if (!startPicnic(p)) return;
           audio.play('treat');
@@ -189,6 +207,7 @@ export function picnicPanel(app: App, onChange: () => void): () => void {
           }
         }, 'big', { disabled: !sel.length || g.swaps <= 0 }),
       ),
+      combosList(),
     );
   };
 
