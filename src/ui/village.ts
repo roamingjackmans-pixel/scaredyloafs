@@ -108,20 +108,26 @@ export class VillageScreen implements Screen {
     }
   }
 
-  /** Big Ones' homes go somewhere free when they move in */
+  /** a Big One's home goes somewhere free when it moves in: once only, so a home the player puts away stays away */
   private placeHomes(): void {
     const p = this.app.profile;
+    p.decor.homesOut ??= [];
     for (const id of p.bigOnes) {
       const b = BIG_ONE_BY_ID[id];
       if (!b) continue;
       const dec = b.home.decor;
-      if (p.decor.placed.some((d) => d.id === dec)) continue;
+      if (p.decor.homesOut.includes(dec)) continue;
+      if (p.decor.placed.some((d) => d.id === dec)) {
+        p.decor.homesOut.push(dec);
+        continue;
+      }
       if ((p.decor.owned[dec] ?? 0) <= 0) continue;
       const def = DECOR_BY_ID[dec]!;
       const spot = freeLot(p, def.w, def.h) ?? freeLot(p, 1, 1);
       if (!spot) continue;
       p.decor.owned[dec]!--;
       p.decor.placed.push({ uid: p.decor.uid++, id: dec, x: spot.x, y: spot.y });
+      p.decor.homesOut.push(dec);
     }
   }
 

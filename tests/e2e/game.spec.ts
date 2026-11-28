@@ -491,3 +491,30 @@ test('tapping a found combo in a stack shows what it is and its bonus', async ({
   await expect(page.locator('.tip-bubble')).toContainText('×1.6');
 });
 
+test('a Big One home goes out once; put away, it stays away after later runs', async ({ page }) => {
+  await startFirstRun(page);
+  type Decor = { owned: Record<string, number>; placed: { uid: number; id: string }[]; homesOut: string[] };
+  const placedBurrows = (): Promise<number> => page.evaluate(() => ((window as unknown as { __sl: SL }).__sl.app.profile as unknown as { decor: Decor }).decor.placed.filter((d) => d.id === 'burrow').length);
+  await page.evaluate(() => {
+    const sl = (window as unknown as { __sl: SL }).__sl;
+    const p = sl.app.profile as unknown as { bigOnes: string[]; decor: Decor; run: unknown };
+    p.run = null;
+    p.bigOnes.push('olddig');
+    p.decor.owned.burrow = 1;
+    sl.nav.village();
+  });
+  // it moves in: its home is set out
+  await expect.poll(placedBurrows).toBe(1);
+  // put it away, then come back to the village (as after a run): it stays away
+  await page.evaluate(() => {
+    const sl = (window as unknown as { __sl: SL }).__sl;
+    const p = sl.app.profile as unknown as { decor: Decor };
+    p.decor.placed = p.decor.placed.filter((d) => d.id !== 'burrow');
+    p.decor.owned.burrow = 1;
+    sl.nav.title();
+    sl.nav.village();
+  });
+  await page.waitForTimeout(300);
+  expect(await placedBurrows()).toBe(0);
+});
+

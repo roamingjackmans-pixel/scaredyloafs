@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultProfile, PROFILE_VERSION } from '../../src/core/profile';
 import { SaveSystem, type Store, migrate } from '../../src/core/save';
+import { BIG_ONE_BY_ID } from '../../src/data/bigones';
 
 function memStore(): Store & { map: Map<string, string> } {
   const map = new Map<string, string>();
@@ -110,7 +111,17 @@ describe('saves', () => {
     old.v = 5;
     delete old.sunPick;
     const m = migrate(old);
-    expect(m.v).toBe(6);
+    expect(m.v).toBe(PROFILE_VERSION);
     expect(m.sunPick).toEqual({});
+  });
+
+  it("v6 saves count every befriended Big One's home as already set out, so a put-away home stays away", () => {
+    const old = JSON.parse(JSON.stringify(defaultProfile(0))) as Record<string, any>;
+    old.v = 6;
+    old.bigOnes = ['bramble', 'olddig'];
+    delete old.decor.homesOut;
+    const m = migrate(old);
+    expect(m.v).toBe(7);
+    expect(m.decor.homesOut.sort()).toEqual(['burrow', BIG_ONE_BY_ID.bramble!.home.decor].sort());
   });
 });

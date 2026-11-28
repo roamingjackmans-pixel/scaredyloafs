@@ -7,7 +7,7 @@ import type { RunState } from './run';
 import type { Charm } from './charms';
 import { defaultPicnic, type PicnicState } from './picnic';
 
-export const PROFILE_VERSION = 6;
+export const PROFILE_VERSION = 7;
 
 export interface Settings {
   music: number;
@@ -108,7 +108,9 @@ export interface Profile {
   /** the time of day picked on each level (DAY_TIMES id; missing: the level's usual light) */
   sunPick: Record<string, string>;
   lastStar: number;
-  decor: { owned: Record<string, number>; placed: { uid: number; id: string; x: number; y: number }[]; uid: number };
+  /** decorations: owned (put away), placed, and the Big One homes already set out once (they're never put back out
+   * after the player puts them away) */
+  decor: { owned: Record<string, number>; placed: { uid: number; id: string; x: number; y: number }[]; uid: number; homesOut: string[] };
   garden: { plots: { stage: number; kind: number }[]; harvests: number };
   /** collar charms: the chest (up to 1000), the (up to four) worn by the whole team, and the last run's finds waiting to be kept or sold */
   charms: { chest: Charm[]; worn: number[]; next: number; pending: Charm[]; sold: number };
@@ -184,7 +186,7 @@ export function defaultProfile(now = Date.now()): Profile {
     lastLevel: 'l1',
     sunPick: {},
     lastStar: 0,
-    decor: { owned: { daisies: 2, bench: 1 }, placed: [], uid: 1 },
+    decor: { owned: { daisies: 2, bench: 1 }, placed: [], uid: 1, homesOut: [] },
     garden: { plots: [{ stage: 0, kind: 0 }, { stage: 0, kind: 1 }, { stage: 0, kind: 2 }], harvests: 0 },
     charms: { chest: [], worn: [], next: 1, pending: [], sold: 0 },
     picnic: defaultPicnic(now),

@@ -2,6 +2,7 @@
 // mirrored to IndexedDB; three rolling backups rotate every ten minutes of play. Loading takes the newest copy that
 // parses and checks out. A copy that fails to load is never deleted or overwritten: it is kept aside under
 // `scaredyloafs.unreadable.*` and the game falls back to the newest good copy.
+import { BIG_ONE_BY_ID } from '../data/bigones';
 import { defaultProfile, PROFILE_VERSION, type Profile } from './profile';
 import { hashStr } from './rng';
 
@@ -118,6 +119,11 @@ export function migrate(data: Partial<Profile>): Profile {
   }
   // v6: sunPick (the time of day picked on each level; empty: every level keeps its usual light)
   if ((merged.v ?? 1) < 6) merged.v = 6;
+  // v7: decor.homesOut. Every Big One already befriended had its home set out, so a home that is put away now stays away
+  if ((merged.v ?? 1) < 7) {
+    merged.decor.homesOut = [...new Set([...(merged.decor.homesOut ?? []), ...merged.bigOnes.map((id) => BIG_ONE_BY_ID[id]?.home.decor).filter((x): x is string => !!x)])];
+    merged.v = 7;
+  }
   merged.v = PROFILE_VERSION;
   return merged;
 }
