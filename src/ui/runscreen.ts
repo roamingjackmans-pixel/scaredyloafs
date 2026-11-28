@@ -540,7 +540,6 @@ export class RunScreen implements Screen {
       stat.combos.length ? h('div', { class: 'statline' }, stat.combos.map((id) => tip(h('span', { class: 'tag mult' }, `★ ${COMBO_BY_ID[id]?.name ?? id}`), 'combo'))) : null,
       stat.type !== 'spooky' ? h('div', { class: 'row', style: 'margin:4px 0 8px' }, tip(h('span', { class: 'muted', style: 'font-size:.85rem' }, 'Aim at'), 'aim'), tm('first', 'First'), tm('bravest', 'Bravest'), tm('closest', 'Closest')) : h('p', { class: 'muted', style: 'font-size:.85rem' }, 'Spooky stacks scare through their shadow, which falls away from the light.'),
     );
-    content.appendChild(this.perkList(st.members));
     const list = h('div', { class: 'members' });
     st.members.forEach((c, i) => {
       const sp = SPECIES_BY_ID[c.sp]!;
@@ -598,6 +597,8 @@ export class RunScreen implements Screen {
         }, 'ghost', { style: 'font-size:.85rem' }),
       ),
     );
+    // what the stack gets, under the critters and their Move controls
+    content.appendChild(this.perkList(st.members));
     if (this.closeSheet) {
       const sheet = document.querySelector('.sheet.stack-sheet');
       if (sheet) {
