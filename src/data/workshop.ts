@@ -23,6 +23,7 @@ export const WORKSHOP: WorkshopTrack[] = [
   { id: 'w-reroll', name: 'Picnic Table', text: '+1 treat reroll per level.', group: 'tools', currency: 'acorns', base: 120, r: 2.2, per: { k: 'rerolls', a: 1 }, max: 3 },
   // big unlocks, paid in shiny pebbles
   { id: 'w-height', name: 'Stepladder', text: 'Stacks can be one critter taller.', group: 'big', currency: 'pebbles', base: 0, r: 1, costs: [30, 90], per: { k: 'heightCap', a: 1 }, max: 2 },
+  { id: 'w-team', name: 'Bigger Picnic Rug', text: 'Room for one more species on your team, so a stack can mix more perks. You can still take just five.', group: 'big', currency: 'pebbles', base: 0, r: 1, costs: [25, 80, 180], per: { k: 'teamSize', a: 1 }, max: 3 },
   { id: 'w-choices', name: 'Big Hamper', text: 'Four treats to choose from at every picnic.', group: 'big', currency: 'pebbles', base: 0, r: 1, costs: [70], per: { k: 'treatChoices', a: 1 }, max: 1, unlock: 'l3' },
 ];
 

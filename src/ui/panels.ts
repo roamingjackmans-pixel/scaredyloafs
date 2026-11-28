@@ -22,7 +22,7 @@ import { WORKSHOP } from '../data/workshop';
 import {
   adoptVisitor, buyTrack, canBuy, cancelQueued, features, friendLevel, isCleared, isUnlocked, leaderName, leaderOf, leaderSpecies, levelRec,
   researchAvailable, researchCost, researchMs, researchSlots, startResearch, teamSize, trackCost, trackEffect, trackLevel, trackMaxed, trackUnlocked,
-  fullTeam, pickedTeam, unlockedSpecies, validTeam, xpForLevel,
+  minTeam, pickedTeam, unlockedSpecies, validTeam, xpForLevel,
 } from '../core/meta';
 import { fmt, fmtMult, fmtTime } from '../core/num';
 import { defaultProfile, defaultSettings, type Profile } from '../core/profile';
@@ -463,7 +463,8 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
       }, 'primary big wide')));
     }
     // team
-    const n = fullTeam(p);
+    const n = Math.min(teamSize(p), unlockedSpecies(p).length);
+    const least = minTeam(p);
     const team = pickedTeam(p);
     const unlocked = unlockedSpecies(p);
     const grid = h('div', { class: 'grid2' });
@@ -478,7 +479,7 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
             const t = pickedTeam(p);
             if (t.includes(sp)) p.team = t.filter((x) => x !== sp);
             else if (t.length < n) p.team = [...t, sp];
-            else app.layers.toast(`Your team holds ${n}. Tap a teammate to take them off first.`);
+            else app.layers.toast(`Your team holds ${n}${teamSize(p) < 8 ? ' (a Bigger Picnic Rug in the Workshop makes room for more)' : ''}. Tap a teammate to take them off first.`);
             audio.play('tap');
             redraw();
           } } },
@@ -501,19 +502,19 @@ export function levelsPanel(app: App, start: (level: string, star: number) => vo
       'div',
       null,
       head(`Team for ${LEVEL_BY_ID[picked]!.name}`, close),
-      h('p', { class: 'muted' }, `Choose ${n} (${team.length} picked). To swap, tap a teammate to take them off, then tap who you'd like instead. Calls bring a random critter from your team; each is led by a named critter whose quirk helps that whole species. Types: `, SCARE_TYPES.filter((t) => types.has(t)).map((t) => typeIcon(t, true))),
+      h('p', { class: 'muted' }, `${n > least ? `Choose ${least} to ${n}` : `Choose ${n}`} (${team.length} picked). To swap, tap a teammate to take them off, then tap who you'd like instead.${n > least ? ' More species means more perks to mix in a stack, but calls are less predictable.' : ''} Calls bring a random critter from your team; each is led by a named critter whose quirk helps that whole species. Types: `, SCARE_TYPES.filter((t) => types.has(t)).map((t) => typeIcon(t, true))),
       grid,
       friends,
       scout,
       h('div', { class: 'row', style: 'position:sticky;bottom:-12px;background:var(--panel2);padding:8px 0' }, btn(h('span', { class: 'row' }, icon('back'), 'Places'), () => {
         step = 'level';
         redraw();
-      }, 'big'), team.length >= n
+      }, 'big'), team.length >= least
         ? btn('Off we go!', () => {
             close();
             start(picked, star);
           }, 'primary big grow')
-        : btn(`Pick ${n - team.length} more`, () => undefined, 'primary big grow', { disabled: true })),
+        : btn(`Pick ${least - team.length} more`, () => undefined, 'primary big grow', { disabled: true })),
     );
   });
 }

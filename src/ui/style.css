@@ -1195,6 +1195,22 @@ html.reduce .pcard.on {
 .member-info:focus-visible {
   outline: 3px solid var(--honey);
 }
+.perks {
+  margin: 2px 0 8px;
+  font-size: .8rem;
+}
+.perks-head {
+  font-weight: 800;
+  font-size: .85rem;
+  display: inline-block;
+}
+.perks ul {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+.perks li {
+  margin: 1px 0;
+}
 .jobs {
   margin: -2px 0 8px 52px;
   padding: 8px 10px;

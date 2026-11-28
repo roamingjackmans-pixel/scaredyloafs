@@ -28,6 +28,9 @@ export const B = {
   // (src/data/curve.ts holds the per-level steps the simulator calibrated; these are the fallback)
   levelStepWaves: [0, 45, 46, 47, 48, 48, 49, 49, 50, 50, 50, 51, 51, 51, 52, 52, 52, 52, 53, 53],
   bigOneNerve: 6, // × a normal wave-100 predator (each Big One multiplies again by its own nerve)
+  /** the Big One always puts up a real fight (owner's report, 2026-11-27): it won't give in before it has walked this
+   * share of its path, however strong the stacks (its nerve can't drop below its share of the path still to go) */
+  bigOneHalfway: 0.5,
   fleeSpeed: 2.2, // × speed when fleeing
   bump: 0.28, // a fleeing predator takes this × its max nerve from each one it bumps
   bumpKnock: 0.5, // tiles of knockback
@@ -63,6 +66,7 @@ export const B = {
   heightMult: 0.15,
   mergeMult: 2.2, // might per level
   soloAction: 0.5, // (unused: a critter on its own is just a top)
+  teamMin: 5, // every team has at least this many species (the Bigger Picnic Rug allows more, by choice)
   pairAction: 0.75, // a stack of two: the top's action at this strength
   together: 0.08, // per neighbour
   /** every acorn price in the Workshop is multiplied by this (owner's request, 2026-11-27) */

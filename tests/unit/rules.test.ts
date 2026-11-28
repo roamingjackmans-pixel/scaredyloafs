@@ -1,7 +1,7 @@
 // The run's rules: merging, moving, undo, waves, stampedes, determinism, saving mid-run, rewards, research offline.
 import { describe, expect, it } from 'vitest';
 import { B } from '../../src/data/balance';
-import { buildSetup, finishRun, startResearch, tickResearch } from '../../src/core/meta';
+import { buildSetup, finishRun, startResearch, teamSize, tickResearch, validTeam } from '../../src/core/meta';
 import { fmt } from '../../src/core/num';
 import { defaultProfile } from '../../src/core/profile';
 import { Run } from '../../src/core/run';
@@ -269,6 +269,8 @@ describe('winning a level', () => {
     any.spawn({ at: 0, kind: 'badger', boss: 2, wave: 100, big: run.level.bigOne });
     run.s.spawnQ.push({ at: run.s.t + 5, kind: 'badger', boss: 0, wave: 100 });
     const big = run.s.preds.find((x) => x.boss === 2)!;
+    // past halfway down its path (before that it won't give in)
+    big.d = run.map.routes[big.route]!.length * 0.6;
     big.nerve = 0;
     run.step(1 / 30);
     expect(run.s.cleared).toBe(true);
@@ -287,3 +289,44 @@ describe('winning a level', () => {
     expect(run.s.bigOneWon).toBeFalsy();
   });
 });
+
+describe('the Big One puts up a real fight', () => {
+  it('will not give in before it is halfway down its path, however strong the stacks', () => {
+    const run = Run.create(buildSetup(defaultProfile(0), { levelId: 'l1', star: 0, seed: 6 }));
+    const any = run as any;
+    run.s.wave = 100;
+    any.spawn({ at: 0, kind: 'badger', boss: 2, wave: 100, big: run.level.bigOne });
+    const big = run.s.preds.find((x) => x.boss === 2)!;
+    const len = run.map.routes[big.route]!.length;
+    big.d = len * 0.25;
+    big.nerve = -1e9;
+    run.step(1 / 30);
+    expect(big.state).toBe(0);
+    // a quarter of the way down: it still has half its nerve
+    expect(big.nerve / big.max).toBeGreaterThan(0.45);
+    expect(run.s.cleared).toBe(false);
+    big.d = len * 0.5;
+    big.nerve = 0;
+    run.step(1 / 30);
+    expect(big.state).toBe(3);
+  });
+});
+
+describe('team size', () => {
+  it('a team has at least five; the Bigger Picnic Rug makes room for more, by choice', () => {
+    const p = defaultProfile(0);
+    for (const k of Object.keys(p.species)) p.species[k]!.unlocked = true;
+    const all = Object.keys(p.species);
+    p.team = all.slice(0, 2);
+    // topped up to five, never past
+    expect(validTeam(p)).toHaveLength(5);
+    p.workshop['w-team'] = 2;
+    expect(teamSize(p)).toBe(7);
+    p.team = all.slice(0, 5);
+    expect(validTeam(p)).toHaveLength(5);
+    p.team = all.slice(0, 9);
+    expect(validTeam(p)).toEqual(all.slice(0, 7));
+    expect(buildSetup(p, { levelId: 'l1', star: 0, seed: 1 }).team).toHaveLength(7);
+  });
+});
+

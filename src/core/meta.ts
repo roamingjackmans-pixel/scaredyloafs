@@ -223,8 +223,9 @@ export function metaStat(p: Profile, k: RunStat): { x: number; a: number } {
   return out;
 }
 
+/** the most species a team can hold (at least B.teamMin; the Bigger Picnic Rug adds room) */
 export function teamSize(p: Profile): number {
-  return 5 + Math.round(metaStat(p, 'teamSize').a);
+  return B.teamMin + Math.round(metaStat(p, 'teamSize').a);
 }
 
 export function heightCap(p: Profile): number {
@@ -276,16 +277,17 @@ export function pickedTeam(p: Profile): string[] {
   return p.team.filter((sp, i) => unlocked.has(sp) && p.team.indexOf(sp) === i).slice(0, teamSize(p));
 }
 
-/** how many a full team holds right now: the team size, or every critter found if there are fewer */
-export function fullTeam(p: Profile): number {
-  return Math.min(teamSize(p), unlockedSpecies(p).length);
+/** the fewest species a team can have right now: five, or every critter found if there are fewer */
+export function minTeam(p: Profile): number {
+  return Math.min(B.teamMin, unlockedSpecies(p).length);
 }
 
-/** the team a run uses: the picked critters, topped up to a full team */
+/** the team a run uses: the picked critters (up to the team size), topped up to at least five */
 export function validTeam(p: Profile): string[] {
   const unlocked = new Set(unlockedSpecies(p));
   const t = p.team.filter((sp, i) => unlocked.has(sp) && p.team.indexOf(sp) === i).slice(0, teamSize(p));
-  for (const sp of unlockedSpecies(p)) if (t.length < Math.min(teamSize(p), unlocked.size) && !t.includes(sp)) t.push(sp);
+  const min = minTeam(p);
+  for (const sp of unlockedSpecies(p)) if (t.length < min && !t.includes(sp)) t.push(sp);
   return t;
 }
 
@@ -563,7 +565,7 @@ export function finishRun(p: Profile, s: RunState, now = Date.now()): RunSummary
       const lid = p.species[sp.id]!.leader;
       p.critters[lid] ??= { sp: sp.id, xp: 0, level: 1, adopted: true, hearts: 0 };
       if (!p.journal.critters.includes(sp.id)) p.journal.critters.push(sp.id);
-      if (p.team.length < teamSize(p)) p.team.push(sp.id);
+      if (p.team.length < B.teamMin) p.team.push(sp.id);
       unlocks.push({ kind: 'species', id: sp.id });
     }
     const next = LEVELS[levelIndex(lv) + 1];

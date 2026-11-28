@@ -148,7 +148,8 @@ function spend(p: Profile, bot: BotConfig, now: number, purchases: number[]): vo
     startResearch(p, avail[0]!.id, i, now);
   }
   // pebble upgrades
-  for (const t of WORKSHOP.filter((w) => w.currency === 'pebbles')) while (canBuy(p, t)) buyTrack(p, t.id);
+  // (the bots play with five species: a bigger team is a player's choice, so it never shifts the pacing)
+  for (const t of WORKSHOP.filter((w) => w.currency === 'pebbles' && w.id !== 'w-team')) while (canBuy(p, t)) buyTrack(p, t.id);
   // acorns: the cheapest track over and over (clever: weighted to its preferred types)
   const prefer = preferredTypes(p);
   for (let guard = 0; guard < 2000; guard++) {
@@ -182,7 +183,7 @@ function spend(p: Profile, bot: BotConfig, now: number, purchases: number[]): vo
   while (p.visitors.pending.length) adoptVisitor(p, 0);
   if (p.bigOnes.length) p.bigFriend = p.bigOnes[p.bigOnes.length - 1]!;
   const unlocked = unlockedSpecies(p);
-  const n = teamSize(p);
+  const n = Math.min(teamSize(p), B.teamMin);
   if (bot.skill === 'clever') {
     // favour species that cover the types it is strongest in, plus one of each other type
     const byType = (t: ScareType) => unlocked.filter((sp) => SPECIES_BY_ID[sp]!.top.type === t);

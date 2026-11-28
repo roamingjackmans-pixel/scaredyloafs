@@ -8,6 +8,7 @@ export interface GlossaryEntry {
 }
 
 export const GLOSSARY = {
+  perks: { name: 'Do perks add up?', text: 'Middle tricks add up: every critter in the middle adds its own, so two Jugglers hit two more predators. The top (the stack\'s action) and the base count once each. A leader\'s quirk counts once per stack, however many of that critter are in it: four raccoons still bounce each pie once.' },
   // ---- the run's top bar
   wave: {
     name: 'Wave',
@@ -28,7 +29,7 @@ export const GLOSSARY = {
     text: "Having 2, 3 or all 4 of a playstyle's critters on the board turns on that style's bonus. The number shows how many are out.",
   },
   effect: { name: 'For a little while', text: 'A short-lived help from a Big Friend or a treat. The number is the seconds left.' },
-  bossNerve: { name: "Big One's nerve", text: 'How brave the Big One still is. It never runs off: bring it to zero and it sits down and makes friends with you right there, then moves into the village. If it reaches the village first, the run ends.' },
+  bossNerve: { name: "Big One's nerve", text: 'How brave the Big One still is. It never runs off: bring it to zero and it sits down and makes friends with you right there, then moves into the village. It will not give in before it is halfway down the path (the little line on the bar is as low as it can go yet). If it reaches the village first, the run ends.' },
   // ---- the bottom bar
   call: {
     name: 'Call',

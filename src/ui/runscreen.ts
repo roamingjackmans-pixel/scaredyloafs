@@ -48,7 +48,7 @@ export class RunScreen implements Screen {
   private closeSheet: (() => void) | null = null;
   private hudT = 0;
   private chainShown = new Map<number, number>();
-  private top!: { wave: HTMLElement; fill: HTMLElement; flag: HTMLElement; snacks: HTMLElement; berries: HTMLElement; boss: HTMLElement; bossFill: HTMLElement; bossName: HTMLElement; mods: HTMLElement };
+  private top!: { wave: HTMLElement; fill: HTMLElement; flag: HTMLElement; snacks: HTMLElement; berries: HTMLElement; boss: HTMLElement; bossFill: HTMLElement; bossMark: HTMLElement; bossName: HTMLElement; mods: HTMLElement };
   private bottom!: { call: HTMLButtonElement; callCost: HTMLElement; invite: HTMLButtonElement; boost: HTMLButtonElement; friend: HTMLButtonElement; undo: HTMLButtonElement; speed: HTMLButtonElement; pause: HTMLButtonElement; bar: HTMLElement };
   private goBtn: HTMLButtonElement;
   private strip: HTMLElement;
@@ -108,10 +108,12 @@ export class RunScreen implements Screen {
     const snacks = h('span', null, '');
     const berries = h('span', null, '');
     const bossFill = h('i');
+    // how far its nerve can go down yet: it won't give in before it is halfway down the path
+    const bossMark = h('b', { style: 'position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff6e6;border-radius:1px;opacity:.9' });
     const bossName = h('span', null);
-    const boss = h('div', { style: 'position:absolute;left:12px;right:12px;top:calc(var(--safe-t) + 58px);display:none;z-index:9;pointer-events:auto', 'data-tip': 'bossNerve', class: 'has-tip' }, h('div', { class: 'row', style: 'justify-content:center;font-weight:900;font-size:.85rem' }, bossName), h('div', { class: 'bar', style: 'height:10px' }, bossFill));
+    const boss = h('div', { style: 'position:absolute;left:12px;right:12px;top:calc(var(--safe-t) + 58px);display:none;z-index:9;pointer-events:auto', 'data-tip': 'bossNerve', class: 'has-tip' }, h('div', { class: 'row', style: 'justify-content:center;font-weight:900;font-size:.85rem' }, bossName), h('div', { class: 'bar', style: 'height:10px;position:relative;overflow:visible' }, bossFill, bossMark));
     const mods = h('div', { style: 'position:absolute;right:8px;top:calc(var(--safe-t) + 52px);display:flex;flex-direction:column;gap:3px;align-items:flex-end;z-index:9;pointer-events:none' });
-    this.top = { wave, fill, flag, snacks, berries, boss, bossFill, bossName, mods };
+    this.top = { wave, fill, flag, snacks, berries, boss, bossFill, bossMark, bossName, mods };
     const menu = btn(h('span', { 'aria-label': 'Menu' }, '☰'), () => this.menu(), '', { style: 'min-width:44px;font-size:1.3rem', title: 'Menu (Esc)' });
     return h(
       'div',
@@ -298,6 +300,9 @@ export class RunScreen implements Screen {
       this.top.bossFill.style.width = `${Math.max(0, (big.nerve / big.max) * 100)}%`;
       // the final wave's Big One: a red bar (it must not reach the village)
       this.top.bossFill.style.background = '#d9534f';
+      const hold = run.stubbornShare(big);
+      this.top.bossMark.style.display = hold > 0.005 ? '' : 'none';
+      this.top.bossMark.style.left = `calc(${(hold * 100).toFixed(1)}% - 1px)`;
     }
     if (force || this.hudT < 0.05) {
       clear(this.top.mods);
@@ -535,6 +540,7 @@ export class RunScreen implements Screen {
       stat.combos.length ? h('div', { class: 'statline' }, stat.combos.map((id) => tip(h('span', { class: 'tag mult' }, `★ ${COMBO_BY_ID[id]?.name ?? id}`), 'combo'))) : null,
       stat.type !== 'spooky' ? h('div', { class: 'row', style: 'margin:4px 0 8px' }, tip(h('span', { class: 'muted', style: 'font-size:.85rem' }, 'Aim at'), 'aim'), tm('first', 'First'), tm('bravest', 'Bravest'), tm('closest', 'Closest')) : h('p', { class: 'muted', style: 'font-size:.85rem' }, 'Spooky stacks scare through their shadow, which falls away from the light.'),
     );
+    content.appendChild(this.perkList(st.members));
     const list = h('div', { class: 'members' });
     st.members.forEach((c, i) => {
       const sp = SPECIES_BY_ID[c.sp]!;
@@ -604,6 +610,35 @@ export class RunScreen implements Screen {
       this.closeSheet = null;
       this.selected = null;
     } });
+  }
+
+  /** what a stack gets from its critters, and which perks add up (middles) or count once (top, base, leader quirks) */
+  private perkList(members: { sp: string }[]): HTMLElement {
+    const n = members.length;
+    const top = SPECIES_BY_ID[topOf(members as never).sp]!;
+    const line = (label: string, text: string, note?: string): HTMLElement =>
+      h('li', null, h('b', null, `${label}: `), text, note ? h('span', { class: 'muted' }, ` (${note})`) : null);
+    const items: HTMLElement[] = [line('Top', top.top.name, 'the stack\'s action, once')];
+    if (n === 2) items.push(line('Pair', `${top.middle.name} at ${Math.round(B.pairAction * 100)}%`, 'a pair\'s top helps out a little'));
+    if (n >= 3) {
+      const mids = new Map<string, number>();
+      for (const c of members.slice(1, n - 1)) mids.set(c.sp, (mids.get(c.sp) ?? 0) + 1);
+      for (const [sp, k] of mids) {
+        const d = SPECIES_BY_ID[sp]!;
+        items.push(line('Middle', `${d.middle.name}${k > 1 ? ` ×${k}` : ''}`, k > 1 ? `adds up: ${k} ${d.plural.toLowerCase()} in the middle, ${k} times the trick` : 'each middle critter adds its own'));
+      }
+    }
+    if (n > 1) items.push(line('Base', SPECIES_BY_ID[members[0]!.sp]!.base.name, 'once'));
+    const count = new Map<string, number>();
+    for (const c of members) count.set(c.sp, (count.get(c.sp) ?? 0) + 1);
+    for (const [sp, k] of count) {
+      const leader = this.run.s.setup.team.find((m) => m.sp === sp)?.leader;
+      const d = SPECIES_BY_ID[sp]!;
+      const q = d.leaders.find((l) => l.id === leader)?.quirk;
+      if (!q) continue;
+      items.push(line(`${leaderName(leader!)}'s quirk`, q.name, k > 1 ? `once per stack: ${k} ${d.plural.toLowerCase()} don't make it ${k} times stronger` : 'once per stack'));
+    }
+    return h('div', { class: 'perks' }, tip(h('div', { class: 'perks-head' }, 'What this stack gets'), 'perks'), h('ul', null, items));
   }
 
   // ------------------------------------------------------------------------------------------------ sheets

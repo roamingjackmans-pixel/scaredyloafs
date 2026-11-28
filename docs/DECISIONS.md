@@ -89,8 +89,18 @@ Choices the build prompt left open, in order, with the reason. Newest last.
 - **D33 The Big One makes friends, never runs off; teams can be swapped** (owner's reports, 2026-11-27). At zero
   nerve the Big One stays on the field (predator state 3, `B.friendSeconds`) and befriends you; every other predator
   heads home and the spawn queue empties, so a win never leaves wave-100 predators on the field. The team picker
-  no longer tops the team back up while you choose: tap a teammate off, tap someone else in; a run still needs a
-  full team of five (or everyone found so far).
+  no longer tops the team back up while you choose: tap a teammate off, tap someone else in; a run needs at least
+  five (or everyone found so far).
+- **D34 The Big One puts up a real fight; bigger teams by choice; perk stacking shown** (owner's reports,
+  2026-11-27). The Big One won't give in before it is halfway down its path from where it came in
+  (`B.bigOneHalfway`): until then its nerve can't drop below the share of that stretch still to walk, shown as a line
+  on its red bar. A Big Friend's nerve tricks work on it over 3 s instead of at once, and the Stampede trick never
+  picks it. (A cap on how fast its nerve could fall was tried first: tied to its walk or its time in reach, Big Ones
+  that hide, leap or recover nerve became unwinnable even for an all-powerful team; the halfway rule isn't fooled by
+  those tricks.) Bots that barely reach wave 100 win it over at 70-95% of its path, so the rule rarely touches them.
+  The Bigger Picnic Rug is back (pebbles, up to +3): a team is five up to the team size, the player's choice; the
+  balance bots keep five so it never shifts pacing. The stack panel lists what the stack gets and which perks add
+  up: middle tricks add up, the top, base and each leader's quirk count once per stack.
 - **D25 Parallel calibration.** `npm run calibrate` (scripts/calibrate-par.mjs) tries 20 difficulty factors per level
   at once, each in its own process, and keeps the closest to the time target: about 10 minutes for 18 levels instead
   of an hour or more. The one-at-a-time bisection stays as `npm run calibrate:slow`.

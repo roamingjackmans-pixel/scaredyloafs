@@ -420,3 +420,27 @@ test('the team picker lets you swap a teammate for someone else', async ({ page 
   await expect(page.getByRole('button', { name: 'Off we go!' })).toBeEnabled();
 });
 
+test('with a Bigger Picnic Rug the team can be five up to the new size', async ({ page }) => {
+  await startFirstRun(page);
+  await page.evaluate(() => {
+    const sl = (window as unknown as { __sl: SL }).__sl;
+    const p = sl.app.profile as unknown as { species: Record<string, { unlocked: boolean }>; workshop: Record<string, number> };
+    for (const k of Object.keys(p.species)) p.species[k]!.unlocked = true;
+    p.workshop['w-team'] = 2;
+    sl.nav.levels!();
+  });
+  await page.getByRole('button', { name: /Choose the team for/ }).click();
+  await expect(page.getByText(/Choose 5 to 7 \(5 picked\)/)).toBeVisible();
+  const on = page.locator('.grid2 .item.sel');
+  await page.locator('.grid2 .item:not(.sel)').first().click();
+  await page.locator('.grid2 .item:not(.sel)').first().click();
+  await expect(on).toHaveCount(7);
+  await page.locator('.grid2 .item:not(.sel)').first().click();
+  await expect(on).toHaveCount(7);
+  await expect(page.getByRole('button', { name: 'Off we go!' })).toBeEnabled();
+  // down to four: not allowed to start
+  for (let i = 0; i < 3; i++) await on.first().click();
+  await expect(on).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Pick 1 more' })).toBeDisabled();
+});
+

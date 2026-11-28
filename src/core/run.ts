@@ -45,6 +45,8 @@ export interface Pred {
   state: 0 | 1 | 2 | 3;
   /** seconds since the Big One made friends */
   friendT?: number;
+  /** the Big One: where on its path it came in (it won't give in before it has walked half of the rest) */
+  from?: number;
   wave: number;
   freeze: number;
   /** freezes and coos wear off with use: each one adds to this, and it fades over a few seconds */
@@ -851,6 +853,11 @@ export class Run {
     const ab = def.ability;
     s.bigFriendUses++;
     const walking = s.preds.filter((p) => p.state === 0);
+    // on the level's Big One a trick's nerve loss works over a few seconds, so it can't be won over in an instant
+    const cut = (p: Pred, share: number): void => {
+      if (p.boss === 2) p.dots.push([(p.max * share) / 3, 3, -1]);
+      else p.nerve -= p.max * share;
+    };
     switch (ab.kind) {
       case 'yawn':
         for (const p of walking) {
@@ -864,7 +871,7 @@ export class Run {
       case 'freezeAll':
         for (const p of walking) {
           p.freeze = Math.max(p.freeze, ab.n);
-          p.nerve -= p.max * 0.25;
+          cut(p, 0.25);
         }
         break;
       case 'feast':
@@ -883,17 +890,18 @@ export class Run {
         s.effects.auroraX = ab.n;
         break;
       case 'calm':
-        for (const p of walking) p.nerve -= p.max * ab.n;
+        for (const p of walking) cut(p, ab.n);
         break;
       case 'tunnel':
         s.counters.tunnel += ab.n;
         break;
       case 'restock':
         s.snacks = Math.max(s.snacks, s.snacksMax);
-        for (const p of walking) p.nerve -= p.max * ab.n;
+        for (const p of walking) cut(p, ab.n);
         break;
       case 'stampede': {
-        const brave = walking.filter((p) => !p.hidden && p.under <= 0).sort((a, b) => b.nerve - a.nerve)[0];
+        // (never the Big One: it can't be sent off in one go)
+        const brave = walking.filter((p) => p.boss !== 2 && !p.hidden && p.under <= 0).sort((a, b) => b.nerve - a.nerve)[0];
         s.effects.bumpBoost = 6;
         s.effects.bumpBoostX = ab.n;
         if (brave) this.scareOff(brave, -1, s.chainId++, 0);
@@ -1039,6 +1047,7 @@ export class Run {
       p.d = this.map.routes[route]!.length * drop.at;
       this.observe(e.kind, 'drop');
     }
+    if (e.boss === 2) p.from = p.d;
     const pos = routePos(this.map.routes[route]!, p.d);
     p.x = pos.x;
     p.y = pos.y;
@@ -1724,8 +1733,24 @@ export class Run {
 
   // ----------------------------------------------------------------------------------------------- scaring off
 
+  /** the Big One won't give in before it is `B.bigOneHalfway` of the way down its path (from where it came in): until
+   * then its nerve can't drop below the share of that stretch it still has to walk, however strong the stacks are */
+  private stubborn(p: Pred): void {
+    const floor = p.max * this.stubbornShare(p);
+    if (p.nerve < floor) p.nerve = floor;
+  }
+
+  /** the share of its nerve the Big One won't go below yet (0 once it is halfway down its path) */
+  stubbornShare(p: Pred): number {
+    if (p.boss !== 2) return 0;
+    const from = p.from ?? 0;
+    const stretch = Math.max(0.5, (this.map.routes[p.route]!.length - from) * B.bigOneHalfway);
+    return Math.max(0, Math.min(1, 1 - (p.d - from) / stretch));
+  }
+
   private resolve(): void {
     const s = this.s;
+    for (const p of s.preds) if (p.boss === 2 && p.state === 0) this.stubborn(p);
     for (const p of s.preds) if (p.state === 0 && p.nerve <= 0) this.scareOff(p, p.lastHit, s.chainId++, 0);
     // stampedes
     const snow = this.twist('snowballs');
@@ -1743,6 +1768,7 @@ export class Run {
         if (s.setup.flash?.includes('bowling')) bump *= 2;
         if (p.boss) bump *= 0.5;
         p.nerve -= bump;
+        if (p.boss === 2) this.stubborn(p);
         this.knockBack(p, B.bumpKnock * (snow ? 2 : 1) * (p.boss ? 0.3 : 1));
         p.tumble = 0.6;
         p.lastHitT = s.t;

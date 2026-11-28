@@ -138,7 +138,8 @@ defense works this way.
   "The big ones had a feast and wandered off for a nap." Never "Game Over"; nothing is lost.
 - **Wave 100** brings the Big One. Bringing its nerve to zero clears the level: it is never scared off, it sits
   down where it stands and makes friends (hearts, about 3 s), everyone else heads home, and the run ends in a party;
-  the next level and a new recruit unlock.
+  the next level and a new recruit unlock. It always puts up a real fight: it won't give in before it is halfway down
+  its path (a line on its red bar shows how low its nerve can go yet).
 - **Waves** last 20 s at 1× (spawns over the first 12 s). A run to wave 15 is ~5 min, to wave 100 ~35 min at 1×.
 
 ### Run summary
@@ -161,7 +162,8 @@ and the next likely upgrade. It is a natural, comfortable place to stop.
 Separate tracks, `cost = base × r^owned`, r 1.07–1.15, staggered so one track is always cheap. Every effect above a
 soft cap `c` counts as `c × (x / c)^0.5`. Tracks: power for each scare type (+10% each, additive inside the
 Workshop layer), berry income, call cost, pantry size, pantry restock, starting berries, invites, treat rerolls,
-critter care (all might), wave bonus. Stack height and team size are pebble upgrades in the Workshop too. Milestone
+critter care (all might), wave bonus. Stack height and team size are pebble upgrades in the Workshop too (a team is
+at least five species; the Bigger Picnic Rug lets the player bring up to three more). Milestone
 bumps: every 25 levels of a track doubles that track's effect so old tracks stay relevant (R2).
 
 ### Schoolhouse (research)

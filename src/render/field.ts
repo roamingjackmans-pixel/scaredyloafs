@@ -81,7 +81,6 @@ export class FieldRenderer {
   private rings: Ring[] = [];
   private pops: Pop[] = [];
   private actT = new Map<number, number>();
-  private arriveT = new Map<number, number>();
   private mergeT = new Map<number, number>();
   private gulpT = new Map<number, number>();
   private celebrateT = 0;
@@ -338,15 +337,9 @@ export class FieldRenderer {
           this.shots.push({ sx: from?.x ?? c.x, sy: from?.y ?? c.y, uid: e.uid as number, t: this.time, dur: 0.32, sp: e.sp as string });
           break;
         }
-        case 'arrive': {
-          this.arriveT.set(e.uid as number, this.time);
-          const st = run.s.stacks[e.spot as number];
-          if (st && st.members.length > 1) {
-            const c = spotXY(e.spot as number);
-            setTimeout(() => this.burst(c.x, c.y + 6, n(3), 'star', '#f6d55c'), 300);
-          }
+        case 'arrive':
+          // a new critter simply appears on top of its stack (no drop-in: it hung in the air while paused)
           break;
-        }
         case 'merge': {
           this.mergeT.set(e.uid as number, this.time);
           const c = spotXY(e.spot as number);
@@ -694,17 +687,9 @@ export class FieldRenderer {
         if (lone && (t * 0.2 + ph) % 1 < 0.25) pose = 'nervous';
       }
       if (gulp) pose = 'nervous';
-      // arrival: drop in and squash (critters always land upright)
-      const at = this.arriveT.get(m.uid);
-      let dy = 0;
+      const dy = 0;
       const rot = 0;
       let sq = 1;
-      if (at !== undefined && !reduce) {
-        const k = t - at;
-        if (k < 0.3) dy = -26 * (1 - k / 0.3) * (1 - k / 0.3);
-        else if (k < 0.42) sq = 0.8;
-        if (k > 2) this.arriveT.delete(m.uid);
-      }
       const mt = this.mergeT.get(m.uid);
       if (mt !== undefined) {
         const k = t - mt;
