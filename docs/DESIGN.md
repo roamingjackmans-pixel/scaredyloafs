@@ -357,7 +357,7 @@ content locked behind difficulty, failure chances on upgrades, anything that dec
 
 ## 12. FlashGames
 
-`?flash=` runs a 15-minute seeded speedrun: no menus, no saves, a modifier-shaped team on a seeded level, score =
+`?flash=` runs a seeded speedrun (15 or 5 minutes, `FlashRun.limit`): no menus, no saves, a modifier-shaped team on a seeded level, score =
 predators scared + stampede bonuses + waves. See `public/flash.json` and `src/flash/`.
 
 ## 13. Decisions not dictated by the prompt

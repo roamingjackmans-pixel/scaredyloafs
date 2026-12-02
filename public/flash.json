@@ -3,7 +3,7 @@
   "id": "scaredyloafs",
   "name": "Scaredy Loafs",
   "tagline": "Tiny critters stack up to look big and scare hungry predators away",
-  "goal": "Stack critters, merge them and set off stampedes: get as far as you can in 15 minutes.",
+  "goal": "Stack critters, merge them and set off stampedes: get as far as you can before time runs out.",
   "scoring": "10 per predator sent home, 25 per stampede link past the second, 200 per wave cleared, 5,000 for scaring off the Big One (plus a time bonus).",
   "maxScore": 5000000,
   "pick": [2, 3],

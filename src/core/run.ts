@@ -450,7 +450,7 @@ export class Run {
 
   /** current wave's nerve curve position */
   curvePos(wave: number): number {
-    // FlashGames runs use the first level's curve on any map, so the day's 15 minutes are fair for everyone
+    // FlashGames runs use the first level's curve on any map, so the day's run is fair for everyone
     if (this.s.setup.flash?.includes('flat')) return wave - 1;
     return levelOffset(levelIndex(this.level.id)) + wave - 1;
   }

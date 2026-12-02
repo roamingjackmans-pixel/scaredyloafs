@@ -1,4 +1,4 @@
-// FlashGames mode (?flash=…, see C:\dev\FlashGames\docs\PROTOCOL.md): a seeded 15-minute run with crazy modifiers.
+// FlashGames mode (?flash=…, see C:\dev\FlashGames\docs\PROTOCOL.md): a seeded speedrun with crazy modifiers.
 // No menus, no saves (a throwaway in-memory profile), the same run for everyone that day.
 // Score: 10 per predator sent home, 25 per stampede link past the second, 200 per wave cleared, 5,000 for the Big One.
 import type { App } from '../app';
@@ -17,7 +17,7 @@ export function bootFlash(app: App): void {
   const mods = F.mods;
   const levelRng = F.rng('level');
   const teamRng = F.rng('team');
-  // one of the first twelve places, so the day's run is always a fair 15 minutes
+  // one of the first twelve places, so the day's run is always fair, whatever its length
   const level = LEVELS[Math.floor(levelRng() * 12)]!;
   const pool = SPECIES.map((s) => s.id);
   const team: string[] = [];
@@ -64,7 +64,8 @@ export function bootFlash(app: App): void {
     report();
     const s = run.s;
     if (!F.isOver()) {
-      if (s.cleared) F.over(best + Math.round(F.timeLeft() * 10), `${detail} · cleared!`, 'won');
+      // time bonus: 10 per second left (timeLeft() is in milliseconds)
+      if (s.cleared) F.over(best + Math.round(F.timeLeft() / 1000) * 10, `${detail} · cleared!`, 'won');
       else F.over(best, detail, 'dead');
     }
     app.layers.modal(h('div', { style: 'text-align:center' }, h('h2', null, s.cleared ? 'You befriended the Big One!' : 'The big ones had a feast'), h('p', null, detail), h('p', { style: 'font-size:1.6rem;font-weight:900' }, best.toLocaleString())), { dismiss: false });
