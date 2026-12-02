@@ -51,6 +51,6 @@ In development `window.__sl` is a handle on the app (`__sl.run()` is the running
 
 ## Shipping
 Push `main` → `.github/workflows/ready.yml` checks, builds and force-pushes `site/` to the `ready` branch → the games
-repo (`C:\dev\DungeonJoe`) picks it up within 10 minutes, or right away with
+repo (`C:\dev\GamesSite`) picks it up within 10 minutes, or right away with
 `gh workflow run deploy.yml -R roamingjackmans-pixel/games`. The games-page clip recipe is
-`C:\dev\DungeonJoe\deploy\previews\recipes\scaredyloafs.mjs`.
+`C:\dev\GamesSite\deploy\previews\recipes\scaredyloafs.mjs`.
