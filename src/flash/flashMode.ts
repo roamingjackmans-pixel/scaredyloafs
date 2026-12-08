@@ -37,6 +37,11 @@ export function bootFlash(app: App): void {
   setup.options.waitForMe = false;
   if (mods.includes('tall')) setup.meta.push({ mod: { k: 'heightCap', a: 2 }, layer: 'flash-tall' });
   if (mods.includes('tiny')) setup.meta.push({ mod: { k: 'callCost', x: 0.35 }, layer: 'flash-tiny' });
+  if (mods.includes('biscuit')) {
+    // one snack in the pantry (one hungry predator ends the run), but every predator sent home pays ×3 berries
+    setup.meta.push({ mod: { k: 'pantry', a: -19 }, layer: 'flash-biscuit' });
+    setup.meta.push({ mod: { k: 'bounty', x: 3 }, layer: 'flash-biscuit' });
+  }
   if (mods.includes('friend')) {
     const b = BIG_ONES.filter((x) => LEVELS.find((l) => l.bigOne === x.id)?.region === level.region);
     setup.bigFriend = b[Math.floor(F.rng('friend')() * b.length)]!.id;

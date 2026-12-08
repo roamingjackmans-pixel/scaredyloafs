@@ -19,6 +19,8 @@
     { "id": "echoes", "name": "Echo Valley", "text": "Every scare echoes a little.", "weight": 2 },
     { "id": "spotlight", "name": "Spotlight", "text": "Nothing can hide: tall grass and fog are see-through." },
     { "id": "family", "name": "Family Day", "text": "Your whole team is one species. Merge like mad." },
-    { "id": "friend", "name": "Big Friend Day", "text": "A Big One from the day's region comes along to help." }
+    { "id": "friend", "name": "Big Friend Day", "text": "A Big One from the day's region comes along to help." },
+    { "id": "conga", "name": "Conga Line", "text": "Predators stroll in at half speed, but three times as many come every wave.", "excludes": ["crowd", "zoomies"] },
+    { "id": "biscuit", "name": "Last Biscuit", "text": "The pantry holds one snack: one hungry predator gets in and the run is over. Every predator sent home pays triple berries." }
   ]
 }

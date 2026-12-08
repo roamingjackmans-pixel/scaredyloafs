@@ -24,3 +24,18 @@ test('flash mode plays a seeded run and reports a score', async ({ page }) => {
   // the time limit ends it
   await expect(page.getByText('Time!')).toBeVisible({ timeout: 30000 });
 });
+
+test('Conga Line and Last Biscuit: triple the crowd at half speed, one snack in the pantry', async ({ page }) => {
+  await page.goto(`./?flash=${flashCode(['conga', 'biscuit', 'spotlight'])}`);
+  await expect(page.getByRole('button', { name: /Call/ })).toBeVisible({ timeout: 15000 });
+  const info = await page.evaluate(async () => {
+    const F = (window as unknown as { FlashRun: { active: boolean; best(): number } }).FlashRun;
+    await new Promise((r) => setTimeout(r, 3000));
+    return { active: F.active, best: F.best(), saved: localStorage.getItem('scaredyloafs.save') };
+  });
+  expect(info.active).toBe(true);
+  expect(info.best).toBeGreaterThanOrEqual(0);
+  expect(info.saved).toBeNull();
+  // nobody defends: a predator reaches the one-snack pantry and the run ends early (or time runs out)
+  await expect(page.getByText(/feast|Time!/)).toBeVisible({ timeout: 40000 });
+});

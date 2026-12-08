@@ -955,7 +955,7 @@ export class Run {
     s.wave++;
     const w = s.wave;
     const rng = this.rng.get('wave');
-    const crowd = (this.twist('crowd') ?? 1) * (s.setup.flash?.includes('crowd') ? 1.6 : 1);
+    const crowd = (this.twist('crowd') ?? 1) * (s.setup.flash?.includes('crowd') ? 1.6 : 1) * (s.setup.flash?.includes('conga') ? 3 : 1);
     const isBoss = w >= B.wavesPerLevel;
     const roster = this.level.roster.filter((r) => (r.from ?? 1) <= w);
     const weights = roster.map((r) => r.weight);
@@ -1052,7 +1052,7 @@ export class Run {
       bounty *= 60;
       speed = big.speed;
     }
-    speed *= (this.twist('swift') ?? 1) * this.stat('predSpeed').x * (s.setup.flash?.includes('zoomies') ? 1.5 : 1);
+    speed *= (this.twist('swift') ?? 1) * this.stat('predSpeed').x * (s.setup.flash?.includes('zoomies') ? 1.5 : 1) * (s.setup.flash?.includes('conga') ? 0.5 : 1);
     const p: Pred = {
       uid: s.uid++, kind: e.kind, boss: e.boss, big: e.big, nerve, max: nerve, size, bounty, speed, route, d: 0, x: 0, y: 0, state: 0, wave: e.wave,
       freeze: 0, resist: 0, coo: 0, slows: [], dots: [], mark: 0, markT: 0, lastHit: -1, lastHitT: -99, hits: [], chain: 0, link: 0, bumped: [],
